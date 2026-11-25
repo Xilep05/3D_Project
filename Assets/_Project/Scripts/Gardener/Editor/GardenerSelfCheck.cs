@@ -604,40 +604,56 @@ namespace GardenWise
 
             float[] chosenSpeech = null;
             int spoken = 0;
+            int tried = 0;
+            float slowestFactor = 0f;
             StringBuilder report = new StringBuilder("voices (a pitch under about 165 Hz usually sounds like a man):");
 
-            foreach (AudioClip sample in voices)
-            {
-                if (sample == null) continue;
+            // Supertonic: its own voices (all of them with GARDENER_CHECK=voices). Pocket TTS: the recorded samples
+            int chosenId = voice.SpeakerId;
+            int[] ids = !voice.UsesBuiltInVoices ? new[] { -1 } : everyVoice ? Enumerable.Range(0, voice.VoiceCount).ToArray() : new[] { chosenId };
+            AudioClip[] samples = voice.UsesBuiltInVoices ? new AudioClip[] { null } : voices;
 
-                voice.SetVoiceSample(sample);
+            foreach (int id in ids)
+            foreach (AudioClip sample in samples)
+            {
+                if (!voice.UsesBuiltInVoices && sample == null) continue;
+                tried++;
+                string name = voice.UsesBuiltInVoices ? "supertonic_" + id : sample.name;
+
+                if (voice.UsesBuiltInVoices) voice.SpeakerId = id;
+                else voice.SetVoiceSample(sample);
                 float start = Time.realtimeSinceStartup;
                 float[] speech = await voice.SynthesizeReply(lines);
                 float seconds = Time.realtimeSinceStartup - start;
 
                 if (speech == null || speech.Length < rate || speech.Max(value => Mathf.Abs(value)) < 0.05f)
                 {
-                    report.Append("\n  " + sample.name + ": NO SOUND");
+                    report.Append("\n  " + name + ": NO SOUND");
                     continue;
                 }
 
                 spoken++;
-                GardenerVoice.SaveWav(LogFolder + "/GardenerVoices/" + sample.name + ".wav", speech, rate);
-                report.Append("\n  " + sample.name + ": " + (speech.Length / (float)rate).ToString("0.0") + " s of speech prepared in " +
-                              seconds.ToString("0.0") + " s, pitch about " + Mathf.RoundToInt(EstimatePitch(speech, rate)) + " Hz");
-                if (sample == chosen) chosenSpeech = speech;
+                float length = speech.Length / (float)rate;
+                slowestFactor = Mathf.Max(slowestFactor, seconds / length);
+                GardenerVoice.SaveWav(LogFolder + "/GardenerVoices/" + name + ".wav", speech, rate);
+                report.Append("\n  " + name + ": " + length.ToString("0.0") + " s of speech prepared in " +
+                              seconds.ToString("0.00") + " s, pitch about " + Mathf.RoundToInt(EstimatePitch(speech, rate)) + " Hz");
+                if (voice.UsesBuiltInVoices ? id == chosenId : sample == chosen) chosenSpeech = speech;
 
                 // the same voice asking two questions: test material for the listening models (GARDENER_CHECK=listen)
                 for (int line = 0; everyVoice && line < ListenLines.Length; line++)
                 {
                     float[] asked = await voice.Synthesize(ListenLines[line]);
-                    if (asked != null) GardenerVoice.SaveWav(LogFolder + "/GardenerListen/" + sample.name + "_q" + (line + 1) + ".wav", asked, rate);
+                    if (asked != null) GardenerVoice.SaveWav(LogFolder + "/GardenerListen/" + name + "_q" + (line + 1) + ".wav", asked, rate);
                 }
             }
 
-            voice.SetVoiceSample(chosen);
+            if (voice.UsesBuiltInVoices) voice.SpeakerId = chosenId;
+            else voice.SetVoiceSample(chosen);
             Debug.Log("[SelfCheck] " + report);
-            Check(spoken == voices.Length && spoken > 0, spoken + " of " + voices.Length + " voices speak, WAV files saved in " + LogFolder + "/GardenerVoices");
+            Check(spoken == tried && spoken > 0, spoken + " of " + tried + " voices speak, WAV files saved in " + LogFolder + "/GardenerVoices");
+            if (voice.UsesBuiltInVoices)
+                Check(slowestFactor < 0.3f, "the voice is prepared much faster than it is spoken (" + slowestFactor.ToString("0.00") + " s per second of speech)");
 
             if (chosenSpeech != null)
             {
