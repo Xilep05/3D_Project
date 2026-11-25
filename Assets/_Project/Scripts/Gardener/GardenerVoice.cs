@@ -48,14 +48,15 @@ namespace GardenWise
         [Tooltip("Supertonic: 1 = normal speed.")]
         [Range(0.7f, 1.4f)] [SerializeField] private float speakingSpeed = 1.05f;
         [Tooltip("Supertonic: more steps = a cleaner voice, a little slower to prepare.")]
-        [Range(2, 10)] [SerializeField] private int qualitySteps = 6;
+        [Range(2, 10)] [SerializeField] private int qualitySteps = 10;
         [Tooltip("Pocket TTS only: Gaston speaks with the voice of this short recording (about 10 s of one person talking).")]
         [SerializeField] private AudioClip voiceSample;
         [Tooltip("How lively the voice is. Low = flat but steady, high = more intonation, sometimes a strange word.")]
         [Range(0.4f, 1.2f)] [SerializeField] private float liveliness = 0.7f;
         [Tooltip("1 = the natural pauses of the voice. Lower = shorter pauses, faster delivery.")]
         [Range(0.2f, 1f)] [SerializeField] private float pauses = 1f;
-        [Tooltip("How many sentences Gaston prepares in one go. 1 = he starts talking sooner, more = the reply flows better.")]
+        [Tooltip("Pocket TTS only: how many sentences Gaston prepares in one go. 1 = he starts talking sooner, more = the reply flows better. " +
+                 "Supertonic always says the whole reply in one go.")]
         [Range(1, 4)] [SerializeField] private int sentencesTogether = 1;
 
         public VoiceState State { get; private set; }
@@ -664,7 +665,9 @@ namespace GardenWise
         private int FindBreathEnd(string text, int from, bool final)
         {
             int end = from;
-            for (int count = 0; count < sentencesTogether || end - from < 40; count++)
+            // Supertonic is fast enough to say the whole reply in one breath: the intonation flows across the sentences
+            int together = supertonic ? 8 : sentencesTogether;
+            for (int count = 0; count < together || end - from < 40; count++)
             {
                 int next = FindSentenceEnd(text, end, final);
                 if (next < 0) return -1;
