@@ -32,6 +32,9 @@ namespace GardenWise
             interactor.Watered += OnWatered;
             interactor.Mulched += OnMulched;
             interactor.Harvested += OnHarvested;
+            interactor.Composted += OnPlanted;
+            interactor.Covered += OnMulched;
+            interactor.DripInstalled += OnWatered;
         }
 
         private void OnDisable()
@@ -41,6 +44,9 @@ namespace GardenWise
             interactor.Watered -= OnWatered;
             interactor.Mulched -= OnMulched;
             interactor.Harvested -= OnHarvested;
+            interactor.Composted -= OnPlanted;
+            interactor.Covered -= OnMulched;
+            interactor.DripInstalled -= OnWatered;
         }
 
         private void OnPlanted(SoilTile tile) { Burst(dust, tile, 18, 0.25f); }

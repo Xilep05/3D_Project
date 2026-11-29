@@ -19,6 +19,7 @@ namespace GardenWise
         public GameState State { get; private set; }
         public LevelData CurrentLevel { get; private set; }
         public int CurrentDay { get; private set; }
+        public Season CurrentSeason { get; private set; }
 
         public bool IsPlaying
         {
@@ -45,11 +46,19 @@ namespace GardenWise
         {
             CurrentLevel = level;
             CurrentDay = 1;
+            CurrentSeason = level.GetSeason(1);
 
             if (weather != null) weather.SetupLevel(level);
             if (water != null) water.SetupLevel(level);
 
             SetState(GameState.LevelIntro);
+            GameEvents.RaiseSeasonChanged(CurrentSeason);
+        }
+
+        // same level, fresh garden and fresh score
+        public void RestartLevel()
+        {
+            if (CurrentLevel != null) StartLevel(CurrentLevel);
         }
 
         // called by the "Start" button of the intro panel
@@ -60,6 +69,7 @@ namespace GardenWise
         }
 
         // called by the bell: the night is always simulated in the same order
+        // drying / rain / frost, then the drip lines, then each plant grows (or suffers), then the barrel fills
         public void EndDay()
         {
             if (!IsPlaying) return;
@@ -69,7 +79,8 @@ namespace GardenWise
                 foreach (SoilTile tile in garden.Tiles)
                 {
                     weather.ApplyNight(tile);
-                    if (tile.CurrentPlant != null) tile.CurrentPlant.GrowOneDay(tile.Moisture);
+                    if (water != null) water.ApplyDrip(tile);
+                    if (tile.CurrentPlant != null) tile.CurrentPlant.GrowOneDay(tile.Moisture, GetGrowthRate(tile));
                 }
             }
 
@@ -82,6 +93,7 @@ namespace GardenWise
             }
 
             CurrentDay++;
+            UpdateSeason();
             if (weather != null) weather.NextDay(CurrentDay);
             GameEvents.RaiseDayStarted(CurrentDay);
         }
@@ -89,6 +101,27 @@ namespace GardenWise
         public void BackToMenu()
         {
             SetState(GameState.Menu);
+        }
+
+        // season x companion planting x compost
+        public float GetGrowthRate(SoilTile tile)
+        {
+            Plant plant = tile != null ? tile.CurrentPlant : null;
+            if (plant == null || plant.Data == null) return 1f;
+
+            float rate = SeasonRules.GrowthRate(plant.Data, CurrentSeason);
+            if (garden != null && garden.HasCompanionNear(tile)) rate *= SeasonRules.CompanionBonus;
+            if (tile.HasCompost) rate *= SeasonRules.CompostBonus;
+            return rate;
+        }
+
+        private void UpdateSeason()
+        {
+            Season season = CurrentLevel.GetSeason(CurrentDay);
+            if (season == CurrentSeason) return;
+
+            CurrentSeason = season;
+            GameEvents.RaiseSeasonChanged(season);
         }
 
         private void SetState(GameState newState)

@@ -41,4 +41,11 @@ namespace GardenWise
         Autumn,
         Winter
     }
+
+    public enum CropFamily
+    {
+        Vegetable,
+        Fruit,
+        Herb
+    }
 }

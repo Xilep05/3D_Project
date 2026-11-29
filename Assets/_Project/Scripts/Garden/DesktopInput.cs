@@ -5,7 +5,8 @@ using UnityEngine.EventSystems;
 namespace GardenWise
 {
     // owner 3 - the ONLY script that reads the keyboard and the mouse for the player
-    // ZQSD or WASD or arrows: walk / mouse: look / 1-4 or wheel: tool / left click: use / Esc: free the mouse
+    // ZQSD or WASD or arrows: walk / mouse: look / 1-7 or wheel: tool / left click: use
+    // Esc: pause menu / Tab: garden guide / H: today's tips
     // for the VR version this component is disabled and the XR rig calls the same ToolBelt and Interactor methods
     public class DesktopInput : MonoBehaviour
     {
@@ -18,6 +19,8 @@ namespace GardenWise
         private bool wasPlaying;
         private bool typing;
         private bool lockedBeforeTyping;
+        private bool reopenAfterMenu;
+        private int lockFrame = -1;
 
         private void Awake()
         {
@@ -65,7 +68,23 @@ namespace GardenWise
                 if (lockedBeforeTyping) SetCursorLocked(true);
             }
 
-            if (Input.GetKeyDown(KeyCode.Escape)) SetCursorLocked(false);
+            ReadMenuKeys();
+
+            // pause menu, options or garden guide open: the mouse is free for the buttons, the player stands still
+            if (GameUI.IsMenuOpen)
+            {
+                if (cursorLocked) SetCursorLocked(false);
+                player.Move(Vector2.zero);
+                interactor.ClearAim();
+                reopenAfterMenu = true;
+                return;
+            }
+
+            if (reopenAfterMenu)
+            {
+                reopenAfterMenu = false;
+                SetCursorLocked(true);
+            }
 
             if (!cursorLocked)
             {
@@ -82,7 +101,8 @@ namespace GardenWise
             ReadToolKeys();
 
             if (viewCamera != null) interactor.Aim(viewCamera.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f)));
-            if (Input.GetMouseButtonDown(0)) interactor.UseCurrentTool();
+            // the click that started the level (Start button) or closed a menu must not plant a seed too
+            if (Input.GetMouseButtonDown(0) && Time.frameCount != lockFrame) interactor.UseCurrentTool();
         }
 
         private void ReadToolKeys()
@@ -91,10 +111,21 @@ namespace GardenWise
             if (Input.GetKeyDown(KeyCode.Alpha2) || Input.GetKeyDown(KeyCode.Keypad2)) toolBelt.Select(GardenTool.WateringCan);
             if (Input.GetKeyDown(KeyCode.Alpha3) || Input.GetKeyDown(KeyCode.Keypad3)) toolBelt.Select(GardenTool.Mulch);
             if (Input.GetKeyDown(KeyCode.Alpha4) || Input.GetKeyDown(KeyCode.Keypad4)) toolBelt.Select(GardenTool.HarvestBasket);
+            if (Input.GetKeyDown(KeyCode.Alpha5) || Input.GetKeyDown(KeyCode.Keypad5)) toolBelt.Select(GardenTool.Compost);
+            if (Input.GetKeyDown(KeyCode.Alpha6) || Input.GetKeyDown(KeyCode.Keypad6)) toolBelt.Select(GardenTool.FrostFleece);
+            if (Input.GetKeyDown(KeyCode.Alpha7) || Input.GetKeyDown(KeyCode.Keypad7)) toolBelt.Select(GardenTool.DripKit);
 
             float wheel = Input.mouseScrollDelta.y;
             if (wheel > 0f) toolBelt.SelectNext(-1);
             else if (wheel < 0f) toolBelt.SelectNext(1);
+        }
+
+        // the menus decide themselves whether they open or close (Esc also closes the guide)
+        private static void ReadMenuKeys()
+        {
+            if (Input.GetKeyDown(KeyCode.Escape)) GameUI.RequestPause();
+            if (Input.GetKeyDown(KeyCode.Tab)) GameUI.RequestGuide();
+            if (Input.GetKeyDown(KeyCode.H) && !GameUI.IsMenuOpen) GameUI.RequestHints();
         }
 
         private static bool IsTypingInUI()
@@ -131,6 +162,7 @@ namespace GardenWise
 
         private void SetCursorLocked(bool locked)
         {
+            if (locked && !cursorLocked) lockFrame = Time.frameCount;
             cursorLocked = locked;
             Cursor.lockState = locked ? CursorLockMode.Locked : CursorLockMode.None;
             Cursor.visible = !locked;

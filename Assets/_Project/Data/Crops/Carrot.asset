@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23c9b2c97444493fac2cbb4b86b057a7, type: 3}
+  m_Name: Carrot
+  m_EditorClassIdentifier: Assembly-CSharp::GardenWise.CropData
+  cropName: Carrot
+  family: 0
+  season: 1
+  frostHardy: 1
+  idealMoistureMin: 35
+  idealMoistureMax: 65
+  daysToGrow: 7
+  maxHealth: 3
+  companions:
+  - {fileID: 11400000, guid: e8ae906cb9bb00f4da7a478a5c71fc5e, type: 2}
+  - {fileID: 11400000, guid: 4cd14615409755947a353262ec51745d, type: 2}
+  stageModels:
+  - {fileID: 0}
+  - {fileID: 919132149155446097, guid: 9353957f0394c4d55b9d111e6563324e, type: 3}
+  - {fileID: 919132149155446097, guid: 448b5187947734200af1f7da4d63b02b, type: 3}
+  - {fileID: 919132149155446097, guid: 5736fc441a7db4b0d8d324245d05f62a, type: 3}
+  - {fileID: 919132149155446097, guid: a51ae1e6cc6704387a64b6591d582b7a, type: 3}
+  tip: 'Carrots like a light soil that is never soaked. Sown in summer, picked in autumn: a little frost makes them sweeter.'

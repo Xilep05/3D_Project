@@ -24,12 +24,10 @@ namespace GardenWise
         private const string PlayerPrefab = "Assets/_Project/Prefabs/Garden/Player.prefab";
         private const string GastonPrefab = "Assets/_Project/Prefabs/Gardener/Gaston_Dialogue.prefab";
 
-        // level select order: level 1, level 2 (levels 3 to 5 are bonus, added here when they exist)
-        private static readonly string[] LevelPaths =
-        {
-            "Assets/_Project/Data/Levels/Level_FirstSprouts.asset",
-            "Assets/_Project/Data/Levels/Level_SummerDuo.asset"
-        };
+        // free column of the HUD under the top bar, between Gaston's panel and the "Today" panel
+        public const float HudColumnX = 130f;
+        public const float HudColumnWidth = 740f;
+
 
         [MenuItem("GardenWise/Build Main Scene")]
         public static void Build()
@@ -37,14 +35,19 @@ namespace GardenWise
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
 
             List<string> missing = new List<string>();
+
+            // crops and the 5 levels are (re)built first, so the level select always has the latest data
+            CropData[] allCrops = CropLibraryBuilder.Build();
+
             EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
 
             // the player brings its own camera
             if (Camera.main != null) Object.DestroyImmediate(Camera.main.gameObject);
 
             // decor, light, sky and fog shared with the test scenes
-            EnvironmentArt.CreateEnvironment();
+            GameObject environment = EnvironmentArt.CreateEnvironment();
             EnvironmentArt.ApplyLighting();
+            AddSeasons(environment);
 
             // ---- systems ----
             GameObject flow = Place(GameFlowPrefab, Vector3.zero, missing);
@@ -93,6 +96,7 @@ namespace GardenWise
             {
                 AddWeatherBoard(hudPanel.transform, weather, missing);
                 AddInteractionFeedback(hudPanel.transform, interactor);
+                AddHotbarAndHints(hudPanel.transform, toolBelt, grid, weather, water);
             }
             else
             {
@@ -101,6 +105,9 @@ namespace GardenWise
 
             // ---- Gaston (owner 5) ----
             AddGaston(ui, grid, weather, water, missing);
+
+            // ---- pause menu, options and garden guide: last children of the canvas, drawn on top of everything ----
+            if (ui != null && menu != null) AddOverlayMenus(ui.transform, menu, toolBelt, allCrops);
 
             if (Object.FindFirstObjectByType<EventSystem>() == null)
             {
@@ -121,7 +128,7 @@ namespace GardenWise
         private static LevelData[] LoadLevels(List<string> missing)
         {
             List<LevelData> levels = new List<LevelData>();
-            foreach (string path in LevelPaths)
+            foreach (string path in CropLibraryBuilder.LevelPaths)
             {
                 LevelData level = AssetDatabase.LoadAssetAtPath<LevelData>(path);
                 if (level != null) levels.Add(level);
@@ -146,6 +153,71 @@ namespace GardenWise
             // "Today" panel moved under the HUD top bar (90 px) so it does not cover the tool name
             Transform today = board.transform.Find("Today Panel");
             if (today != null) ((RectTransform)today).anchoredPosition = new Vector2(-30f, -120f);
+
+            // forecast line under the top bar, between Gaston (left) and today's weather (right):
+            // the bottom of the screen is for the tool hotbar
+            RectTransform forecast = board.transform.Find("Forecast Panel") as RectTransform;
+            if (forecast != null)
+            {
+                forecast.anchorMin = forecast.anchorMax = forecast.pivot = new Vector2(0.5f, 1f);
+                forecast.anchoredPosition = new Vector2(HudColumnX, -100f);
+                forecast.sizeDelta = new Vector2(HudColumnWidth, 52f);
+                RectTransform line = forecast.Find("Forecast") as RectTransform;
+                if (line != null) line.sizeDelta = new Vector2(HudColumnWidth - 24f, 40f);
+                TMP_Text lineText = line != null ? line.GetComponent<TMP_Text>() : null;
+                if (lineText != null)
+                {
+                    lineText.enableAutoSizing = true;
+                    lineText.fontSizeMin = 14f;
+                    lineText.fontSizeMax = 24f;
+                }
+            }
+        }
+
+        // seasons: light, sky, colours of the decor, falling petals / leaves / snow
+        private static void AddSeasons(GameObject environment)
+        {
+            GameObject seasons = new GameObject("Seasons");
+            SeasonVisuals visuals = seasons.AddComponent<SeasonVisuals>();
+            if (environment != null) SetReference(visuals, "environmentRoot", environment.transform);
+            SetReference(visuals, "particleMaterial", EnvironmentArt.ParticleMaterial());
+        }
+
+        private static void AddHotbarAndHints(Transform hudPanel, ToolBelt toolBelt, GardenGrid grid, WeatherSystem weather, WaterManager water)
+        {
+            RectTransform hotbar = FullScreenChild("ToolHotbar", hudPanel);
+            SetReference(hotbar.gameObject.AddComponent<ToolHotbar>(), "toolBelt", toolBelt);
+
+            RectTransform hints = FullScreenChild("GardenHints", hudPanel);
+            GardenHints garden = hints.gameObject.AddComponent<GardenHints>();
+            SetReference(garden, "garden", grid);
+            SetReference(garden, "weather", weather);
+            SetReference(garden, "water", water);
+        }
+
+        private static void AddOverlayMenus(Transform canvas, MenuManager menu, ToolBelt toolBelt, CropData[] allCrops)
+        {
+            RectTransform guideRoot = FullScreenChild("GardenGuide", canvas);
+            GardenGuide guide = guideRoot.gameObject.AddComponent<GardenGuide>();
+            SetReference(guide, "toolBelt", toolBelt);
+            SetObjectArray(guide, "allCrops", allCrops);
+
+            RectTransform pauseRoot = FullScreenChild("PauseMenu", canvas);
+            PauseMenu pause = pauseRoot.gameObject.AddComponent<PauseMenu>();
+            SetReference(pause, "mainMenuPanel", GetObjectField(menu, "mainMenuPanel"));
+            SetReference(pause, "guide", guide);
+        }
+
+        private static RectTransform FullScreenChild(string name, Transform parent)
+        {
+            GameObject child = new GameObject(name, typeof(RectTransform));
+            RectTransform rect = (RectTransform)child.transform;
+            rect.SetParent(parent, false);
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = Vector2.zero;
+            rect.offsetMax = Vector2.zero;
+            return rect;
         }
 
         private static void AddInteractionFeedback(Transform hudPanel, Interactor interactor)

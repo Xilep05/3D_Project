@@ -84,8 +84,8 @@ namespace GardenWise
 
             if (!available)
             {
-                if (statusText != null) statusText.text = "GameManager non assigné";
-                if (instructionText != null) instructionText.text = "Relier le GameManager dans l'Inspector.";
+                if (statusText != null) statusText.text = "GameManager not assigned";
+                if (instructionText != null) instructionText.text = "Link the GameManager in the Inspector.";
                 return;
             }
 
@@ -93,7 +93,7 @@ namespace GardenWise
             string details = state != GameState.Menu && level != null
                 ? "\n" + level.levelName + " - Jour " + gameManager.CurrentDay + " / " + level.numberOfDays
                 : "";
-            if (statusText != null) statusText.text = "État : " + state + details;
+            if (statusText != null) statusText.text = "State: " + state + details;
             if (instructionText == null) return;
             switch (state)
             {
@@ -101,13 +101,13 @@ namespace GardenWise
                     instructionText.text = level != null ? level.introText : "Choisir un niveau.";
                     break;
                 case GameState.Playing:
-                    instructionText.text = "Fin de journée avance d'un jour. Après le dernier jour : Results.";
+                    instructionText.text = "End day moves on by one day. After the last day: Results.";
                     break;
                 case GameState.Results:
-                    instructionText.text = "Cycle terminé. Retourner au menu pour rejouer ou choisir l'autre niveau.";
+                    instructionText.text = "Cycle finished. Go back to the menu to play again or pick the other level.";
                     break;
                 default:
-                    instructionText.text = "Choisir un niveau pour commencer. Démo du déroulement du jeu.";
+                    instructionText.text = "Pick a level to start. Game flow demo.";
                     break;
             }
         }

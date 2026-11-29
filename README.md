@@ -22,6 +22,12 @@ Grow fruits and vegetables level by level, manage a limited water supply, and as
 | `Assets/_Project/Scenes/Main.unity` | Main scene, edited only by the integration lead |
 | `Assets/_Project/Data` | CropData and LevelData assets |
 
+## Play
+
+Open `Assets/_Project/Scenes/Main.unity` and press Play. After a pull, run **GardenWise > Build Test_Garden Scene** then **GardenWise > Build Main Scene**.
+Keys: ZQSD / WASD walk, mouse look, 1-7 or wheel tools, left click use / ring the bell, Esc pause and options, Tab garden guide, H tips.
+Docs per system in `Docs/` (start with `Main_Scene.md` and `Seasons_Tools_and_Options.md`).
+
 ## Rules
 
 - Work only in your own folders and your own test scene.

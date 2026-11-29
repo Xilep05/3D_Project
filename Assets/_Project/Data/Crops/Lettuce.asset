@@ -13,11 +13,17 @@ MonoBehaviour:
   m_Name: Lettuce
   m_EditorClassIdentifier: Assembly-CSharp::GardenWise.CropData
   cropName: Lettuce
+  family: 0
   season: 0
+  frostHardy: 1
   idealMoistureMin: 50
   idealMoistureMax: 80
   daysToGrow: 7
   maxHealth: 3
+  companions:
+  - {fileID: 11400000, guid: e8ae906cb9bb00f4da7a478a5c71fc5e, type: 2}
+  - {fileID: 11400000, guid: 0ea9f9670046849e78ab68df5faaf93c, type: 2}
+  - {fileID: 11400000, guid: cf97e994b29e747bc8d6a7277f67dd57, type: 2}
   stageModels:
   - {fileID: 0}
   - {fileID: 919132149155446097, guid: a52f6b4061fa74ab0ab568657f1c683f, type: 3}

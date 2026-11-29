@@ -45,7 +45,7 @@ namespace GardenWise
             {
                 if (plant != null) plant.GrowOneDay(moisture);
             }
-            lastMessage = "Nuit " + night + " passée";
+            lastMessage = "Night " + night + " passed";
         }
 
         private void HarvestAll()
@@ -57,10 +57,10 @@ namespace GardenWise
                 float quality = plant.Harvest();
                 if (quality > 0f)
                 {
-                    lastMessage += plant.Data.name + " récolté (qualité " + quality.ToString("0.00") + ")  ";
+                    lastMessage += plant.Data.name + " harvested (quality " + quality.ToString("0.00") + ")  ";
                 }
             }
-            if (lastMessage == "") lastMessage = "Rien à récolter";
+            if (lastMessage == "") lastMessage = "Nothing to harvest";
         }
 
         private void ResetAll()
@@ -73,14 +73,14 @@ namespace GardenWise
                     plants[i].Setup(crops[i]);
                 }
             }
-            lastMessage = "Plantes remises à zéro";
+            lastMessage = "Plants reset";
         }
 
         private void OnGUI()
         {
             GUILayout.BeginArea(new Rect(10, 10, 460, 260), GUI.skin.box);
-            GUILayout.Label("TEST PLANTES  -  Nuit " + night + "  |  Humidité du sol : " + moisture);
-            GUILayout.Label("N : nuit suivante   Haut/Bas : humidité   H : récolter   R : reset");
+            GUILayout.Label("PLANT TEST  -  Night " + night + "  |  Soil moisture: " + moisture);
+            GUILayout.Label("N: next night   Up/Down: moisture   H: harvest   R: reset");
             GUILayout.Space(6);
 
             foreach (Plant plant in plants)
@@ -88,9 +88,9 @@ namespace GardenWise
                 if (plant == null || plant.Data == null) continue;
                 GUILayout.Label(plant.Data.name
                     + " : " + plant.Stage
-                    + "  |  PV " + plant.Health + "/" + plant.Data.maxHealth
-                    + "  |  humidité idéale " + plant.Data.idealMoistureMin + "-" + plant.Data.idealMoistureMax
-                    + (plant.IsHarvested ? "  |  RÉCOLTÉE" : ""));
+                    + "  |  HP " + plant.Health + "/" + plant.Data.maxHealth
+                    + "  |  ideal moisture " + plant.Data.idealMoistureMin + "-" + plant.Data.idealMoistureMax
+                    + (plant.IsHarvested ? "  |  HARVESTED" : ""));
             }
 
             GUILayout.Space(6);

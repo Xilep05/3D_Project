@@ -20,6 +20,7 @@ namespace GardenWise
         public float BarrelLitres { get; private set; } = 50f;
         public float TapLitresUsed { get; private set; }
         public float RainLitresCollected { get; private set; }
+        public float DripLitresUsed { get; private set; }
         public bool TapAllowed { get; private set; } = true;
 
         public float BarrelCapacity
@@ -44,6 +45,7 @@ namespace GardenWise
             TapAllowed = level.tapAllowed;
             TapLitresUsed = 0f;
             RainLitresCollected = 0f;
+            DripLitresUsed = 0f;
         }
 
         // takes water from a source, returns false if not possible
@@ -89,6 +91,28 @@ namespace GardenWise
             wastedLitres = Mathf.Clamp(wastedLitres, 0f, litres);
             if (litres - wastedLitres > 0f) GameEvents.RaiseWaterUsed(litres - wastedLitres, source, false);
             if (wastedLitres > 0f) GameEvents.RaiseWaterUsed(wastedLitres, source, true);
+        }
+
+        // drip line: each night, after the soil has dried, it brings the tile back to the middle of the plant's
+        // ideal range with water from the barrel. Drop by drop at the roots, so nothing evaporates or is wasted
+        public float ApplyDrip(SoilTile tile)
+        {
+            if (tile == null || !tile.HasDrip) return 0f;
+
+            Plant plant = tile.CurrentPlant;
+            if (plant == null || plant.Data == null || plant.IsDead) return 0f;
+
+            float target = (plant.Data.idealMoistureMin + plant.Data.idealMoistureMax) / 2f;
+            if (tile.Moisture >= target) return 0f;
+
+            float litres = Mathf.Min((target - tile.Moisture) / tile.MoisturePerLitre, BarrelLitres);
+            if (litres <= 0.01f) return 0f;
+
+            BarrelLitres -= litres;
+            DripLitresUsed += litres;
+            tile.AddWater(litres);
+            ReportWater(litres, 0f, WaterSource.Drip);
+            return litres;
         }
 
         public void ApplyRain(WeatherType todayWeather)
