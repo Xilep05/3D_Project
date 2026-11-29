@@ -11,6 +11,10 @@ namespace GardenWise
         [SerializeField] private float rainyChange = 40f;
         [SerializeField] private float frostChange = -5f;
 
+        [Header("Frost")]
+        [Tooltip("Health lost by a tender crop left without fleece on a frost night")]
+        [SerializeField] private int frostDamage = 1;
+
         [Header("Rain")]
         [Tooltip("The rain never fills the soil above this value (the extra water drains away)")]
         [SerializeField] private float soilRainCap = 75f;
@@ -48,6 +52,16 @@ namespace GardenWise
             if (change > 0f) change = GetRainChange(tile, change);
 
             tile.ChangeMoisture(change);
+
+            if (Today == WeatherType.Frost) ApplyFrost(tile);
+        }
+
+        // a frost night hurts tender crops (tomato, basil, zucchini...) unless a fleece covers them
+        public static bool IsAtRiskOfFrost(SoilTile tile)
+        {
+            Plant plant = tile != null ? tile.CurrentPlant : null;
+            if (plant == null || plant.Data == null || plant.IsDead || plant.IsHarvested) return false;
+            return !plant.Data.frostHardy && !tile.HasFleece;
         }
 
         // weather of any day of the level (sunny after the last day)
@@ -79,6 +93,11 @@ namespace GardenWise
 
             float room = Mathf.Max(0f, cap - tile.Moisture);
             return Mathf.Min(rain, room);
+        }
+
+        private void ApplyFrost(SoilTile tile)
+        {
+            if (IsAtRiskOfFrost(tile)) tile.CurrentPlant.TakeDamage(frostDamage);
         }
 
         private float GetMoistureChange(WeatherType weather)

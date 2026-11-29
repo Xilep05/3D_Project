@@ -3,7 +3,8 @@ using UnityEngine;
 
 namespace GardenWise
 {
-    // owner 3 - does what the tool in hand does on the soil tile being aimed at (plant, water, mulch, harvest)
+    // owner 3 - does what the tool in hand does on the soil tile being aimed at
+    // (plant, water, mulch, harvest, compost, frost fleece, drip kit)
     // no key or mouse is read here: DesktopInput gives a ray from the camera, the VR rig will give the controller ray
     public class Interactor : MonoBehaviour
     {
@@ -28,6 +29,9 @@ namespace GardenWise
         public event Action<SoilTile> Watered;
         public event Action<SoilTile> Mulched;
         public event Action<SoilTile> Harvested;
+        public event Action<SoilTile> Composted;
+        public event Action<SoilTile> Covered;
+        public event Action<SoilTile> DripInstalled;
 
         private void Awake()
         {
@@ -81,7 +85,10 @@ namespace GardenWise
                 case GardenTool.SeedBag: return PlantSeed(tile);
                 case GardenTool.WateringCan: return WaterTile(tile);
                 case GardenTool.Mulch: return AddMulch(tile);
-                default: return Harvest(tile);
+                case GardenTool.HarvestBasket: return Harvest(tile);
+                case GardenTool.Compost: return AddCompost(tile);
+                case GardenTool.FrostFleece: return ToggleFleece(tile);
+                default: return InstallDrip(tile);
             }
         }
 
@@ -108,7 +115,16 @@ namespace GardenWise
             if (!tile.PlantCrop(seed)) return Fail("Nothing can be planted here (no plant prefab on the tile)");
 
             if (Planted != null) Planted(tile);
-            Say("Planted " + seed.cropName + ". It likes a moisture of " + Mathf.RoundToInt(seed.idealMoistureMin) + " to " + Mathf.RoundToInt(seed.idealMoistureMax));
+            string message = "Planted " + seed.cropName + ". It likes a moisture of " + Mathf.RoundToInt(seed.idealMoistureMin) + " to " + Mathf.RoundToInt(seed.idealMoistureMax);
+
+            GameManager game = GameManager.Instance;
+            if (game != null && game.CurrentLevel != null)
+            {
+                float rate = SeasonRules.GrowthRate(seed, game.CurrentSeason);
+                if (rate <= 0f) message += ". It cannot grow in " + SeasonRules.GetLabel(game.CurrentSeason).ToLower() + "!";
+                else if (rate < 1f) message += ". Out of season: it will grow slowly";
+            }
+            Say(message);
             return true;
         }
 
@@ -173,6 +189,50 @@ namespace GardenWise
             if (Harvested != null) Harvested(tile);
 
             Say("Harvested " + cropName + ", quality " + Mathf.RoundToInt(quality * 100f) + " %");
+            return true;
+        }
+
+        private bool AddCompost(SoilTile tile)
+        {
+            if (tile.HasCompost) return Fail("This soil already has compost");
+            if (!toolBelt.UseCompost()) return Fail("No compost bag left in this level");
+
+            tile.AddCompost();
+            if (Composted != null) Composted(tile);
+            Say(tile.CurrentPlant != null
+                ? "Compost added: " + tile.CurrentPlant.Data.cropName + " grows faster and feels better"
+                : "Compost added: the next crop on this tile will grow faster");
+            return true;
+        }
+
+        // the fleece goes on, or comes off and goes back in the belt
+        private bool ToggleFleece(SoilTile tile)
+        {
+            if (tile.HasFleece)
+            {
+                tile.SetFleece(false);
+                toolBelt.ReturnFleece();
+                if (Covered != null) Covered(tile);
+                Say("Fleece taken off");
+                return true;
+            }
+
+            if (!toolBelt.TakeFleece()) return Fail("No frost fleece left: take one off another tile first");
+
+            tile.SetFleece(true);
+            if (Covered != null) Covered(tile);
+            Say("Tile covered: frost will not hurt the plant tonight");
+            return true;
+        }
+
+        private bool InstallDrip(SoilTile tile)
+        {
+            if (tile.HasDrip) return Fail("A drip line is already installed here");
+            if (!toolBelt.UseDripKit()) return Fail("No drip kit left in this level");
+
+            tile.InstallDrip();
+            if (DripInstalled != null) DripInstalled(tile);
+            Say("Drip line installed: each night it tops up this tile from the rain barrel, with no waste");
             return true;
         }
 

@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace GardenWise
 {
-    // owner 3 - one square of soil: keeps its moisture and the plant growing on it
+    // owner 3 - one square of soil: keeps its moisture, what was added to it and the plant growing on it
     public class SoilTile : MonoBehaviour
     {
         [SerializeField] private Plant plantPrefab;
@@ -14,15 +14,29 @@ namespace GardenWise
         [SerializeField] private GameObject highlight;
         [Tooltip("Shown once mulch has been added")]
         [SerializeField] private GameObject mulchVisual;
+        [Tooltip("Dark rich soil shown once compost has been added")]
+        [SerializeField] private GameObject compostVisual;
+        [Tooltip("White tunnel shown while the tile is covered by a frost fleece")]
+        [SerializeField] private GameObject fleeceVisual;
+        [Tooltip("Drip line shown once a drip kit has been installed")]
+        [SerializeField] private GameObject dripVisual;
 
         public float Moisture { get; private set; } = 50f;
         public bool HasMulch { get; private set; }
+        public bool HasCompost { get; private set; }
+        public bool HasFleece { get; private set; }
+        public bool HasDrip { get; private set; }
         public Plant CurrentPlant { get; private set; }
+
+        public float MoisturePerLitre
+        {
+            get { return moisturePerLitre; }
+        }
 
         private void Awake()
         {
             SetHighlighted(false);
-            if (mulchVisual != null) mulchVisual.SetActive(HasMulch);
+            RefreshVisuals();
         }
 
         // returns the litres that were wasted (soil already full)
@@ -43,7 +57,27 @@ namespace GardenWise
         public void AddMulch()
         {
             HasMulch = true;
-            if (mulchVisual != null) mulchVisual.SetActive(true);
+            RefreshVisuals();
+        }
+
+        // compost feeds the soil until the next harvest: the plant grows faster and gets back one health point
+        public void AddCompost()
+        {
+            HasCompost = true;
+            if (CurrentPlant != null) CurrentPlant.Heal(1);
+            RefreshVisuals();
+        }
+
+        public void SetFleece(bool covered)
+        {
+            HasFleece = covered;
+            RefreshVisuals();
+        }
+
+        public void InstallDrip()
+        {
+            HasDrip = true;
+            RefreshVisuals();
         }
 
         public bool PlantCrop(CropData crop)
@@ -57,19 +91,25 @@ namespace GardenWise
             return true;
         }
 
+        // after a harvest the soil is tired: the compost is used up
         public void ClearPlant()
         {
             if (CurrentPlant != null) Destroy(CurrentPlant.gameObject);
             CurrentPlant = null;
+            HasCompost = false;
+            RefreshVisuals();
         }
 
-        // a new level starts on fresh soil: no plant, no mulch, default moisture
+        // a new level starts on fresh soil: no plant, nothing added, default moisture
         public void ResetTile(float startMoisture)
         {
             ClearPlant();
             Moisture = Mathf.Clamp(startMoisture, 0f, 100f);
             HasMulch = false;
-            if (mulchVisual != null) mulchVisual.SetActive(false);
+            HasCompost = false;
+            HasFleece = false;
+            HasDrip = false;
+            RefreshVisuals();
             SetHighlighted(false);
         }
 
@@ -77,6 +117,14 @@ namespace GardenWise
         public void SetHighlighted(bool highlighted)
         {
             if (highlight != null) highlight.SetActive(highlighted);
+        }
+
+        private void RefreshVisuals()
+        {
+            if (mulchVisual != null) mulchVisual.SetActive(HasMulch);
+            if (compostVisual != null) compostVisual.SetActive(HasCompost);
+            if (fleeceVisual != null) fleeceVisual.SetActive(HasFleece);
+            if (dripVisual != null) dripVisual.SetActive(HasDrip);
         }
     }
 }

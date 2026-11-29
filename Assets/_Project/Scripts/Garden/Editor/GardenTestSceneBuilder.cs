@@ -13,8 +13,6 @@ namespace GardenWise
     {
         private const string ScenePath = "Assets/_Project/Scenes/Tests/Test_Garden.unity";
         private const string LevelPath = "Assets/_Project/Data/Levels/Test_Garden_Level.asset";
-        private const string CropFolder = "Assets/_Project/Data/Crops";
-        private const string CropModelFolder = "Assets/_Project/Art/ThirdParty/Quaternius_Crops/Models";
         private const string PrefabFolder = "Assets/_Project/Prefabs/Garden";
         private const string ArtFolder = "Assets/_Project/Art/Garden";
 
@@ -44,10 +42,8 @@ namespace GardenWise
             // the player brings its own camera
             if (Camera.main != null) Object.DestroyImmediate(Camera.main.gameObject);
 
-            // test crops; models from the CC0 Crops Pack of Quaternius (no radish in the pack: the beet looks closest)
-            CropData radish = GetCrop("Radish", "Beet", 4, 40f, 70f, "Radishes grow fast and like regular watering.");
-            CropData lettuce = GetCrop("Lettuce", "Lettuce", 5, 50f, 80f, "Lettuce likes a soil that stays a bit wet.");
-            CropData[] seeds = { radish, lettuce };
+            // every crop of the game (Data/Crops), so all the tools and crops can be tried in this scene
+            CropData[] seeds = CropLibraryBuilder.Build();
             LevelData level = GetTestLevel(seeds);
 
             // decor, light, sky and fog shared with the Main scene
@@ -64,8 +60,9 @@ namespace GardenWise
             GameManager game = managers.AddComponent<GameManager>();
             ScoreManager score = managers.AddComponent<ScoreManager>();
 
-            // my prefabs: placeholder plant, 3x3 garden, bell, player
-            Plant plantPrefab = CreatePlantPlaceholderPrefab();
+            // prefabs: plant (owner 2's PlantVisual), 3x3 garden, bell, player
+            CreatePlantPlaceholderPrefab();
+            Plant plantPrefab = CreatePlantPrefab();
             GardenGrid garden = CreateGarden(plantPrefab);
             CreateBell();
             GameObject player = CreatePlayer(seeds);
@@ -107,49 +104,6 @@ namespace GardenWise
 
         // ---------- data ----------
 
-        // uses the real crop of owner 2 when it exists (same cropName), otherwise a test crop
-        private static CropData GetCrop(string cropName, string modelName, int daysToGrow, float idealMin, float idealMax, string tip)
-        {
-            foreach (string guid in AssetDatabase.FindAssets("t:CropData"))
-            {
-                string path = AssetDatabase.GUIDToAssetPath(guid);
-                if (path.Contains("Test_Garden_")) continue;
-
-                CropData existing = AssetDatabase.LoadAssetAtPath<CropData>(path);
-                if (existing != null && existing.cropName == cropName) return existing;
-            }
-
-            string testPath = CropFolder + "/Test_Garden_" + cropName + ".asset";
-            CropData crop = AssetDatabase.LoadAssetAtPath<CropData>(testPath);
-            if (crop == null)
-            {
-                crop = ScriptableObject.CreateInstance<CropData>();
-                AssetDatabase.CreateAsset(crop, testPath);
-            }
-
-            crop.cropName = cropName;
-            crop.season = Season.Spring;
-            crop.idealMoistureMin = idealMin;
-            crop.idealMoistureMax = idealMax;
-            crop.daysToGrow = daysToGrow;
-            crop.maxHealth = 3;
-            crop.tip = tip;
-            crop.stageModels = GetStageModels(modelName);
-            EditorUtility.SetDirty(crop);
-            return crop;
-        }
-
-        // Seed: no model (a small mound is shown), then the 4 growth models of the pack: _1 to _4
-        private static GameObject[] GetStageModels(string modelName)
-        {
-            GameObject[] models = new GameObject[5];
-            for (int stage = 1; stage <= 4; stage++)
-            {
-                models[stage] = AssetDatabase.LoadAssetAtPath<GameObject>(CropModelFolder + "/" + modelName + "_" + stage + ".fbx");
-            }
-            return models;
-        }
-
         private static LevelData GetTestLevel(CropData[] seeds)
         {
             LevelData level = AssetDatabase.LoadAssetAtPath<LevelData>(LevelPath);
@@ -168,8 +122,11 @@ namespace GardenWise
             level.weatherPerDay = new WeatherType[]
             {
                 WeatherType.Sunny, WeatherType.Sunny, WeatherType.Rainy, WeatherType.Sunny,
-                WeatherType.HeatWave, WeatherType.Sunny, WeatherType.Rainy, WeatherType.Sunny
+                WeatherType.HeatWave, WeatherType.Frost, WeatherType.Rainy, WeatherType.Sunny
             };
+            level.compostBags = 3;
+            level.dripKits = 3;
+            level.frostFleeces = 3;
             level.introText = "Test level for the garden and the player interaction.";
             EditorUtility.SetDirty(level);
             return level;
@@ -225,6 +182,26 @@ namespace GardenWise
             return AssetDatabase.LoadAssetAtPath<GameObject>(path).GetComponent<Plant>();
         }
 
+        // the plant used by the tiles: Plant + PlantVisual, which shows the models of each CropData stage
+        private static Plant CreatePlantPrefab()
+        {
+            CreateFolder("Assets/_Project/Prefabs", "Plants");
+
+            GameObject root = new GameObject("Plant");
+            root.AddComponent<Plant>();
+            PlantVisual view = root.AddComponent<PlantVisual>();
+
+            GameObject shape = CreatePart(PrimitiveType.Sphere, "Mound", root.transform, Vector3.zero, new Vector3(0.12f, 0.05f, 0.12f), GetMaterial("Mat_PlantPlaceholder", new Color(0.3f, 0.7f, 0.25f)));
+            SetReference(view, "shape", shape.transform);
+            SetReference(view, "shapeRenderer", shape.GetComponent<Renderer>());
+
+            string path = "Assets/_Project/Prefabs/Plants/Plant.prefab";
+            PrefabUtility.SaveAsPrefabAsset(root, path);
+            Object.DestroyImmediate(root);
+
+            return AssetDatabase.LoadAssetAtPath<GameObject>(path).GetComponent<Plant>();
+        }
+
         private static GardenGrid CreateGarden(Plant plantPrefab)
         {
             GameObject root = new GameObject("Garden_3x3");
@@ -269,8 +246,14 @@ namespace GardenWise
             // the highlight is a yellow frame slightly bigger than the wooden one, shown on top of it
             GameObject rim = CreateFrame("Highlight", tile.transform, 0.015f, highlight);
             GameObject mulchPart = CreatePart(PrimitiveType.Cube, "Mulch", tile.transform, new Vector3(0f, SoilHeight + 0.015f, 0f), new Vector3(TileSize - 0.02f, 0.03f, TileSize - 0.02f), mulch);
+            GameObject compostPart = CreatePart(PrimitiveType.Cube, "Compost", tile.transform, new Vector3(0f, SoilHeight + 0.006f, 0f), new Vector3(TileSize * 0.6f, 0.012f, TileSize * 0.6f), CompostMaterial());
+            GameObject fleecePart = CreateFleece(tile.transform);
+            GameObject dripPart = CreateDripLine(tile.transform);
             rim.SetActive(false);
             mulchPart.SetActive(false);
+            compostPart.SetActive(false);
+            fleecePart.SetActive(false);
+            dripPart.SetActive(false);
 
             GameObject plantPoint = new GameObject("PlantPoint");
             plantPoint.transform.SetParent(tile.transform, false);
@@ -281,10 +264,118 @@ namespace GardenWise
             SetReference(soilTile, "plantPoint", plantPoint.transform);
             SetReference(soilTile, "highlight", rim);
             SetReference(soilTile, "mulchVisual", mulchPart);
+            SetReference(soilTile, "compostVisual", compostPart);
+            SetReference(soilTile, "fleeceVisual", fleecePart);
+            SetReference(soilTile, "dripVisual", dripPart);
 
             // colour from dry to wet, from owner 4
             MoistureTint tint = tile.AddComponent<MoistureTint>();
             SetReference(tint, "soilRenderer", soilPart.GetComponent<Renderer>());
+        }
+
+        // a white tunnel of fleece on three wire hoops, over the whole raised bed
+        private static GameObject CreateFleece(Transform tile)
+        {
+            GameObject fleece = new GameObject("Fleece");
+            fleece.transform.SetParent(tile, false);
+
+            Material cloth = FleeceMaterial();
+            Material wire = EnvironmentArt.Plain("Mat_Garden_Wire", new Color(0.55f, 0.57f, 0.6f), 0.6f);
+            float halfWidth = TileSize / 2f;
+            float height = 0.55f;
+
+            // the tunnel: 7 flat strips along an arch, like a half cylinder
+            int strips = 7;
+            for (int i = 0; i < strips; i++)
+            {
+                float a0 = Mathf.PI * i / strips;
+                float a1 = Mathf.PI * (i + 1) / strips;
+                Vector3 p0 = new Vector3(Mathf.Cos(a0) * halfWidth, SoilHeight + Mathf.Sin(a0) * height, 0f);
+                Vector3 p1 = new Vector3(Mathf.Cos(a1) * halfWidth, SoilHeight + Mathf.Sin(a1) * height, 0f);
+                Vector3 middle = (p0 + p1) / 2f;
+                float length = Vector3.Distance(p0, p1) + 0.01f;
+                float angle = Mathf.Atan2(p1.y - p0.y, p1.x - p0.x) * Mathf.Rad2Deg;
+
+                GameObject strip = CreatePart(PrimitiveType.Cube, "Cloth", fleece.transform, middle, new Vector3(length, 0.01f, TileSize), cloth);
+                strip.transform.localRotation = Quaternion.Euler(0f, 0f, angle);
+                strip.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+
+            for (int h = -1; h <= 1; h++)
+            {
+                for (int i = 0; i < strips; i++)
+                {
+                    float a = Mathf.PI * (i + 0.5f) / strips;
+                    Vector3 point = new Vector3(Mathf.Cos(a) * (halfWidth + 0.01f), SoilHeight + Mathf.Sin(a) * (height + 0.01f), h * (TileSize / 2f - 0.05f));
+                    GameObject piece = CreatePart(PrimitiveType.Cylinder, "Hoop", fleece.transform, point, new Vector3(0.015f, Mathf.PI * height / strips / 2f + 0.01f, 0.015f), wire);
+                    piece.transform.localRotation = Quaternion.Euler(0f, 0f, a * Mathf.Rad2Deg);
+                }
+            }
+            return fleece;
+        }
+
+        // a black pipe across the bed with small drippers, fed from the side of the frame
+        private static GameObject CreateDripLine(Transform tile)
+        {
+            GameObject drip = new GameObject("DripLine");
+            drip.transform.SetParent(tile, false);
+
+            Material pipe = EnvironmentArt.Plain("Mat_Garden_DripPipe", new Color(0.08f, 0.08f, 0.08f), 0.35f);
+            Material dripper = EnvironmentArt.Plain("Mat_Garden_Dripper", new Color(0.15f, 0.45f, 0.85f), 0.5f);
+            float y = SoilHeight + 0.025f;
+
+            GameObject main = CreatePart(PrimitiveType.Cylinder, "Pipe", drip.transform, new Vector3(0f, y, -0.22f), new Vector3(0.035f, TileSize / 2f, 0.035f), pipe);
+            main.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+            GameObject feed = CreatePart(PrimitiveType.Cylinder, "Feed", drip.transform, new Vector3(-TileSize / 2f - 0.1f, FrameHeight / 2f + 0.05f, -0.22f), new Vector3(0.035f, 0.18f, 0.035f), pipe);
+            feed.transform.localRotation = Quaternion.Euler(0f, 0f, 0f);
+
+            for (int i = -1; i <= 1; i++)
+            {
+                CreatePart(PrimitiveType.Sphere, "Dripper", drip.transform, new Vector3(i * 0.32f, y + 0.02f, -0.22f), new Vector3(0.05f, 0.05f, 0.05f), dripper);
+            }
+            return drip;
+        }
+
+        private static Material CompostMaterial()
+        {
+            return EnvironmentArt.Plain("Mat_Garden_Compost", new Color(0.17f, 0.11f, 0.07f), 0.05f);
+        }
+
+        // white, a little see-through, so the plant under it is still visible
+        private static Material FleeceMaterial()
+        {
+            string path = ArtFolder + "/Mat_Garden_Fleece.mat";
+            Material material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material == null)
+            {
+                material = new Material(EnvironmentArt.LitShader());
+                AssetDatabase.CreateAsset(material, path);
+            }
+            material.shader = EnvironmentArt.LitShader();
+            Color white = new Color(0.97f, 0.97f, 0.95f, 0.55f);
+            material.color = white;
+
+            if (material.shader.name.Contains("Universal"))
+            {
+                material.SetFloat("_Surface", 1f);
+                material.SetFloat("_Blend", 0f);
+                material.SetFloat("_Cull", 0f);
+                material.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+                material.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+                material.SetFloat("_ZWrite", 0f);
+                material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            }
+            else
+            {
+                material.SetFloat("_Mode", 3f);
+                material.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+                material.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+                material.SetInt("_ZWrite", 0);
+                material.EnableKeyword("_ALPHABLEND_ON");
+            }
+            material.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+            EditorUtility.SetDirty(material);
+            return material;
         }
 
         // 4 planks around the soil; grow > 0 makes a frame slightly bigger (used for the highlight)

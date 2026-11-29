@@ -21,6 +21,7 @@ namespace GardenWise
         private Vector3 startPosition;
         private Quaternion startRotation;
         private float startPitch;
+        private bool invertY;
 
         public Transform CameraPivot
         {
@@ -46,11 +47,24 @@ namespace GardenWise
         private void OnEnable()
         {
             GameEvents.GameStateChanged += HandleGameStateChanged;
+            GameSettings.Changed += ApplySettings;
+            ApplySettings();
         }
 
         private void OnDisable()
         {
             GameEvents.GameStateChanged -= HandleGameStateChanged;
+            GameSettings.Changed -= ApplySettings;
+        }
+
+        // sensitivity, inverted look and field of view come from the Options menu
+        private void ApplySettings()
+        {
+            lookSensitivity = GameSettings.MouseSensitivity;
+            invertY = GameSettings.InvertY;
+
+            Camera view = cameraPivot != null ? cameraPivot.GetComponentInChildren<Camera>() : null;
+            if (view != null) view.fieldOfView = GameSettings.FieldOfView;
         }
 
         // every level starts from the same place, facing the garden
@@ -89,7 +103,8 @@ namespace GardenWise
         {
             transform.Rotate(0f, delta.x * lookSensitivity, 0f);
 
-            pitch = Mathf.Clamp(pitch - delta.y * lookSensitivity, minPitch, maxPitch);
+            float vertical = invertY ? -delta.y : delta.y;
+            pitch = Mathf.Clamp(pitch - vertical * lookSensitivity, minPitch, maxPitch);
             if (cameraPivot != null) cameraPivot.localRotation = Quaternion.Euler(pitch, 0f, 0f);
         }
     }

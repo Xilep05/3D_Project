@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23c9b2c97444493fac2cbb4b86b057a7, type: 3}
+  m_Name: Strawberry
+  m_EditorClassIdentifier: Assembly-CSharp::GardenWise.CropData
+  cropName: Strawberry
+  family: 1
+  season: 0
+  frostHardy: 1
+  idealMoistureMin: 45
+  idealMoistureMax: 75
+  daysToGrow: 8
+  maxHealth: 3
+  companions:
+  - {fileID: 11400000, guid: 4cd14615409755947a353262ec51745d, type: 2}
+  stageModels:
+  - {fileID: 0}
+  - {fileID: 226098599102277837, guid: 61bf42a7a1ef94f3fb2e446f130eec40, type: 3}
+  - {fileID: 3887673368820330152, guid: 49187e6a044be4d54aa8b241be6460fd, type: 3}
+  - {fileID: 5845594616434168132, guid: bbe60a9834abe4e80bc9b55752ef9739, type: 3}
+  - {fileID: 3558033519580724792, guid: feab7907be17b447d85d609ed5a925e0, type: 3}
+  tip: Strawberries need steady water while the fruits swell. Straw mulch keeps the berries clean and the soil moist.

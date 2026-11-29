@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 752be985a6b245f0a4d4562e9b5f079f, type: 3}
+  m_Name: Level_AutumnHarvest
+  m_EditorClassIdentifier: Assembly-CSharp::GardenWise.LevelData
+  levelName: Autumn Harvest
+  allowedCrops:
+  - {fileID: 11400000, guid: b3d709bcbe8c44f1184e1c6965853032, type: 2}
+  - {fileID: 11400000, guid: cf97e994b29e747bc8d6a7277f67dd57, type: 2}
+  - {fileID: 11400000, guid: 4cd14615409755947a353262ec51745d, type: 2}
+  numberOfDays: 12
+  season: 2
+  daysPerSeason: 0
+  barrelLitresAtStart: 60
+  tapAllowed: 1
+  compostBags: 2
+  dripKits: 1
+  frostFleeces: 4
+  weatherPerDay: 010000000000000001000000000000000000000001000000000000000300000000000000010000000300000000000000i
+  harvestFor2Stars: 60
+  waterFor2Stars: 50
+  harvestFor3Stars: 80
+  waterFor3Stars: 75
+  introText: 'Autumn: the rain is back, store it in the barrel. Pumpkins hate frost, carrots do not mind. Watch the forecast, cover tender crops with a frost fleece on frost nights and pick before it is too late!'
+  skill: Harvest timing and frost
