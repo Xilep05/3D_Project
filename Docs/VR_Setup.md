@@ -7,7 +7,10 @@ Quest Link does not exist on macOS: on a Mac the game is tested in the editor (d
 ## Once per computer
 
 1. Unity Hub > Installs > 6000.6.0f1 > ⚙ > Add modules > **Android Build Support** (with OpenJDK and Android SDK & NDK Tools).
-2. Headset holder: turn on **developer mode** (Meta Horizon app on the phone > Devices > Headset settings > Developer mode; it needs a Meta developer account). Plug the headset in with a USB-C data cable and accept **Allow USB debugging** inside the headset.
+2. Headset holder: create a developer organisation on developers.meta.com (free), then turn on **developer mode** (Meta Horizon app on the phone > Devices > Headset settings > Developer mode) and restart the headset. Plug it in with a USB-C **data** cable and accept **Allow USB debugging** inside the headset.
+3. Check: `"/Applications/Unity/Hub/Editor/6000.6.0f1/PlaybackEngines/AndroidPlayer/SDK/platform-tools/adb" devices` must list the headset as `device` (empty list: developer mode or cable; `unauthorized`: accept the prompt in the headset). Meta Quest Developer Hub (Mac) shows the same and can record the headset screen.
+
+Do **not** install the Meta XR All-in-One SDK: Unity OpenXR + Meta Quest Support is enough, and the Meta SDK adds files that break the build (Assets/Oculus, Assets/Plugins/Android/AndroidManifest.xml).
 
 ## Once for the project (then commit Packages, ProjectSettings and Assets/Samples)
 
@@ -16,7 +19,7 @@ Quest Link does not exist on macOS: on a Mac the game is tested in the editor (d
 3. Project Settings > Player > Other Settings > **Active Input Handling = Both** (Unity restarts). The desktop scripts use the old input, the XR Interaction Toolkit the new one.
 4. File > Build Profiles > **Android** > Switch Platform (long the first time).
 5. Project Settings > XR Plug-in Management > **Project Validation** > **Fix All** (IL2CPP, ARM64, minimum API level, Vulkan...).
-6. Player > Other Settings > Package Name: `com.isep.gardenwise`.
+6. Player > Other Settings (Android): Package Name `com.isep.gardenwise`, Minimum API Level **32**, Application Entry Point **GameActivity** only, IL2CPP + ARM64.
 7. **GardenWise > Build Main Scene**: adds the XR Origin, the controller pointer, teleport on the ground and the PlatformSwitcher.
 
 ## Controls in the headset
@@ -30,7 +33,10 @@ Quest Link does not exist on macOS: on a Mac the game is tested in the editor (d
 | Right trigger | use the tool / ring the bell |
 | A | next tool |
 | B | tool option: next seed, or barrel / tap |
-| Point at a panel + trigger | menu buttons (the screen UI floats in front of you) |
+| Left menu button (≡) | pause menu (resume, options, restart, main menu) |
+| Y | garden guide (crop cards and tools) |
+| X | morning tips |
+| Point at a panel + trigger | menu buttons (the screen UI floats in front of you); the tool is not used while the ray is on a button or a menu is open |
 
 ## Build and run
 
@@ -38,9 +44,9 @@ File > Build Profiles > Android: scene list with **Main** first, Run Device = th
 
 ## Test in the editor without the headset
 
-Select **PlatformSwitcher** in Main and tick **Force VR In Editor**, and in Project Settings > XR Interaction Toolkit tick **Use XR Device Simulator in scenes**. Teleport and looking around work; the trigger / A / B of the garden are read from real controllers only, so test them in the headset.
+Menu **GardenWise > VR > Simulate VR in Play Mode** (ticked), open Main and press Play: the XR Origin and the floating panels are used, and the **XR Device Simulator** is added for the session (nothing is saved in the scene). The keyboard and mouse play the headset and the controllers, and the simulator's help panel (bottom left of the Game view) lists the keys. The garden buttons are read through the Input System, so trigger, A, B, X, Y and menu work in the simulator as on the Quest. Untick the menu to go back to the desktop player.
 
 ## Next steps
 
-- Lighter rendering on the Quest: a second URP asset for Android without SSAO and HDR, post-processing off on the XR camera (already off by default).
+- Rendering on the Quest: when the project targets Android, the URP setup (GardenWise > Build Main Scene) turns off SSAO, HDR and post-processing and shortens the shadows; switching back to macOS and rebuilding the scene brings the full look back.
 - Grabbing the watering can and the seed bag (XR Grab Interactable), quick-question menu for Gaston.

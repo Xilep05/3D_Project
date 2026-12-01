@@ -13,14 +13,21 @@ MonoBehaviour:
   m_Name: Level_SummerDuo
   m_EditorClassIdentifier: Assembly-CSharp::GardenWise.LevelData
   levelName: Summer Duo
-  season: 1
-  allowedCrops: []
+  allowedCrops:
+  - {fileID: 11400000, guid: 67044ec4ba00e41b0b84fa5da95c7078, type: 2}
+  - {fileID: 11400000, guid: b72e57c0af2d74677a2bc199b3ef3796, type: 2}
   numberOfDays: 10
+  season: 1
+  daysPerSeason: 0
   barrelLitresAtStart: 60
   tapAllowed: 1
+  compostBags: 2
+  dripKits: 0
+  frostFleeces: 0
   weatherPerDay: 00000000000000000100000000000000020000000200000000000000010000000000000000000000i
   harvestFor2Stars: 60
   waterFor2Stars: 50
   harvestFor3Stars: 80
   waterFor3Stars: 75
-  introText: "Duo d'\xE9t\xE9 : un niveau de 10 jours avec une p\xE9riode de canicule.\nLes m\xEAmes commandes utilisent les param\xE8tres de cette seconde fiche."
+  introText: 'Summer is here. Tomatoes and basil are best friends: plant them side by side and both grow faster. A heat wave is coming: mulch before it hits, or half of your water will evaporate.'
+  skill: Companion planting and heat waves

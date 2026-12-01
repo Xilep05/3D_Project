@@ -10,14 +10,19 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 23c9b2c97444493fac2cbb4b86b057a7, type: 3}
-  m_Name: Test_Garden_Radish
+  m_Name: Radishes
   m_EditorClassIdentifier: Assembly-CSharp::GardenWise.CropData
   cropName: Radish
+  family: 0
   season: 0
+  frostHardy: 1
   idealMoistureMin: 40
   idealMoistureMax: 70
   daysToGrow: 4
   maxHealth: 3
+  companions:
+  - {fileID: 11400000, guid: cf97e994b29e747bc8d6a7277f67dd57, type: 2}
+  - {fileID: 11400000, guid: 4cd14615409755947a353262ec51745d, type: 2}
   stageModels:
   - {fileID: 0}
   - {fileID: 919132149155446097, guid: 724467da9a9cb4739a052c486b8eebf1, type: 3}

@@ -36,12 +36,19 @@ namespace GardenWise
             get { return vr; }
         }
 
-        [Header("Editor test with the XR Device Simulator (no headset)")]
-        [SerializeField] private bool forceVRInEditor = false;
+        // menu GardenWise > VR > Simulate VR in Play Mode: VR without a headset, with the XR Device Simulator
+        public const string SimulateVRPref = "GardenWise.SimulateVR";
 
         private void Awake()
         {
-            vr = XRSettings.isDeviceActive || (Application.isEditor && forceVRInEditor);
+            vr = XRSettings.isDeviceActive;
+#if UNITY_EDITOR
+            if (!vr && UnityEditor.EditorPrefs.GetBool(SimulateVRPref, false))
+            {
+                vr = true;
+                SpawnDeviceSimulator();
+            }
+#endif
 
             if (xrOrigin != null) xrOrigin.SetActive(vr);
             if (desktopCamera != null) desktopCamera.SetActive(!vr);
@@ -103,6 +110,30 @@ namespace GardenWise
                 events.gameObject.AddComponent(xrModule);
             }
         }
+
+#if UNITY_EDITOR
+        // the XR Device Simulator of the XR Interaction Toolkit samples plays the headset and the two controllers
+        // with the keyboard and mouse; it is added for the Play session only, the scene does not change
+        private static void SpawnDeviceSimulator()
+        {
+            Type simulator = Type.GetType("UnityEngine.XR.Interaction.Toolkit.Inputs.Simulation.XRDeviceSimulator, Unity.XR.Interaction.Toolkit");
+            if (simulator != null && FindFirstObjectByType(simulator) != null) return;
+
+            foreach (string guid in UnityEditor.AssetDatabase.FindAssets("\"XR Device Simulator\" t:Prefab"))
+            {
+                string path = UnityEditor.AssetDatabase.GUIDToAssetPath(guid);
+                if (!path.EndsWith("/XR Device Simulator.prefab")) continue;
+                GameObject prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(path);
+                if (prefab != null)
+                {
+                    Instantiate(prefab).name = "XR Device Simulator";
+                    Debug.Log("VR simulated: the XR Device Simulator plays the headset and the controllers (see its help panel for the keys).");
+                    return;
+                }
+            }
+            Debug.LogWarning("VR simulated but the XR Device Simulator was not found: import it from Package Manager > XR Interaction Toolkit > Samples.");
+        }
+#endif
 
         private void PlaceInFront(Transform panel)
         {

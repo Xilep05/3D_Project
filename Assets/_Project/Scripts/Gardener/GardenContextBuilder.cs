@@ -72,7 +72,7 @@ namespace GardenWise
             if (game != null && game.CurrentLevel != null)
             {
                 snapshot.levelName = game.CurrentLevel.levelName;
-                snapshot.season = game.CurrentLevel.season;
+                snapshot.season = game.CurrentSeason;
                 snapshot.day = game.CurrentDay;
                 snapshot.numberOfDays = game.CurrentLevel.numberOfDays;
             }
