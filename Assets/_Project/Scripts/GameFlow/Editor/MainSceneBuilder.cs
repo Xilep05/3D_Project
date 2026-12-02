@@ -114,7 +114,7 @@ namespace GardenWise
             // ---- VR: XR Origin of the XR Interaction Toolkit, used instead of the desktop player on the Quest ----
             AddVR(player, environment, missing);
 
-            if (Object.FindFirstObjectByType<EventSystem>() == null)
+            if (Object.FindAnyObjectByType<EventSystem>() == null)
             {
                 new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
             }

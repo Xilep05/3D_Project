@@ -36,7 +36,7 @@ namespace GardenWise
         private void Awake()
         {
             if (toolBelt == null) toolBelt = GetComponent<ToolBelt>();
-            if (water == null) water = FindFirstObjectByType<WaterManager>();
+            if (water == null) water = FindAnyObjectByType<WaterManager>();
         }
 
         // updates what the player is aiming at: call it every frame with the camera ray (desktop) or the controller ray (VR)

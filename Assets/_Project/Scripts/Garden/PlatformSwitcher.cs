@@ -82,7 +82,7 @@ namespace GardenWise
             Type xrModule = Type.GetType("UnityEngine.XR.Interaction.Toolkit.UI.XRUIInputModule, Unity.XR.Interaction.Toolkit");
 
             List<Canvas> found = new List<Canvas>();
-            foreach (Canvas canvas in FindObjectsByType<Canvas>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            foreach (Canvas canvas in FindObjectsByType<Canvas>(FindObjectsInactive.Include))
             {
                 if (!canvas.isRootCanvas || canvas.renderMode != RenderMode.ScreenSpaceOverlay) continue;
 
@@ -99,7 +99,7 @@ namespace GardenWise
             }
             panels = found.ToArray();
 
-            EventSystem events = FindFirstObjectByType<EventSystem>();
+            EventSystem events = FindAnyObjectByType<EventSystem>();
             if (events != null && xrModule != null && events.GetComponent(xrModule) == null)
             {
                 StandaloneInputModule standalone = events.GetComponent<StandaloneInputModule>();
@@ -114,7 +114,7 @@ namespace GardenWise
         private static void SpawnDeviceSimulator()
         {
             Type simulator = Type.GetType("UnityEngine.XR.Interaction.Toolkit.Inputs.Simulation.XRDeviceSimulator, Unity.XR.Interaction.Toolkit");
-            if (simulator != null && FindFirstObjectByType(simulator) != null) return;
+            if (simulator != null && FindAnyObjectByType(simulator) != null) return;
 
             foreach (string guid in UnityEditor.AssetDatabase.FindAssets("\"XR Device Simulator\" t:Prefab"))
             {

@@ -199,7 +199,7 @@ namespace GardenWise
         public static void ApplyLighting()
         {
             Light sun = null;
-            foreach (Light light in Object.FindObjectsByType<Light>(FindObjectsSortMode.None))
+            foreach (Light light in Object.FindObjectsByType<Light>())
             {
                 if (light.type == LightType.Directional) sun = light;
             }
