@@ -105,7 +105,6 @@ MonoBehaviour:
   fallbackCompost: 3
   fallbackDripKits: 3
   fallbackFleeces: 3
-  hud: {fileID: 0}
 --- !u!114 &7254785674240307664
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -151,3 +151,6 @@ MonoBehaviour:
   shape: {fileID: 3521392638946689972}
   shapeRenderer: {fileID: 2789294312921169255}
   grownWidth: 0.9
+  popDuration: 0.3
+  deadTint: {r: 0.45, g: 0.33, b: 0.2, a: 1}
+  deadTiltAngle: 25
