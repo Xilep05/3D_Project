@@ -9,9 +9,11 @@ using UnityEngine.XR;
 namespace GardenWise
 {
     // owner 3 - Meta Quest controls, the VR counterpart of DesktopInput: it calls the same ToolBelt, Interactor and GameUI
-    // right controller: point at a tile or the bell, trigger = use the tool, A = next tool, B = tool option (seed / barrel-tap)
+    // right controller: point at a tile or the bell, trigger = use the tool, A = next tool, B = previous tool,
+    // grip (side button) = tool option (next seed, barrel / tap)
     // left controller: menu button = pause menu, Y = garden guide, X = morning tips
-    // walking and turning are done by the XR Origin of the XR Interaction Toolkit (teleport, snap turn)
+    // walking and turning are done by the XR Origin of the XR Interaction Toolkit (teleport, snap turn);
+    // its jump and grab-move are switched off: they used the same buttons as the tools
     // the buttons are read through the Input System, so the XR Device Simulator works too (test without a headset)
     public class XRGardenInput : MonoBehaviour
     {
@@ -32,12 +34,13 @@ namespace GardenWise
 #if ENABLE_INPUT_SYSTEM
         private InputAction useTool;
         private InputAction nextTool;
+        private InputAction previousTool;
         private InputAction toolOption;
         private InputAction pause;
         private InputAction guide;
         private InputAction hints;
 #else
-        private bool triggerWasDown, primaryWasDown, secondaryWasDown, menuWasDown, guideWasDown, hintsWasDown;
+        private bool triggerWasDown, primaryWasDown, secondaryWasDown, gripWasDown, menuWasDown, guideWasDown, hintsWasDown;
 #endif
 
         private void Awake()
@@ -46,13 +49,15 @@ namespace GardenWise
             {
                 startPosition = xrOrigin.position;
                 startRotation = xrOrigin.rotation;
+                DisableRigButtons(xrOrigin);
             }
 
 #if ENABLE_INPUT_SYSTEM
             // bound by usage, so they match the Quest Touch controllers (OpenXR) and the simulated controllers alike
             useTool = Button("Use tool", "<XRController>{RightHand}/{TriggerButton}", "<XRController>{RightHand}/triggerPressed");
             nextTool = Button("Next tool", "<XRController>{RightHand}/{PrimaryButton}");
-            toolOption = Button("Tool option", "<XRController>{RightHand}/{SecondaryButton}");
+            previousTool = Button("Previous tool", "<XRController>{RightHand}/{SecondaryButton}");
+            toolOption = Button("Tool option", "<XRController>{RightHand}/{GripButton}", "<XRController>{RightHand}/gripPressed");
             pause = Button("Pause", "<XRController>{LeftHand}/{MenuButton}", "<XRController>{LeftHand}/menu");
             guide = Button("Guide", "<XRController>{LeftHand}/{SecondaryButton}");
             hints = Button("Hints", "<XRController>{LeftHand}/{PrimaryButton}");
@@ -113,6 +118,7 @@ namespace GardenWise
 
             if (PressedUse()) interactor.UseCurrentTool();
             if (PressedNextTool()) toolBelt.SelectNext(1);
+            if (PressedPreviousTool()) toolBelt.SelectNext(-1);
             if (PressedToolOption()) toolBelt.Select(toolBelt.CurrentTool);
         }
 
@@ -160,6 +166,21 @@ namespace GardenWise
             xrOrigin.SetPositionAndRotation(startPosition, startRotation);
         }
 
+        // the starter rig of the XR Interaction Toolkit jumps on A and moves the world with the grip:
+        // both clash with the tool buttons and are of no use in the garden
+        private static void DisableRigButtons(Transform rig)
+        {
+            foreach (MonoBehaviour behaviour in rig.GetComponentsInChildren<MonoBehaviour>(true))
+            {
+                if (behaviour == null) continue;
+                string type = behaviour.GetType().Name;
+                if (type == "JumpProvider" || type == "GrabMoveProvider" || type == "TwoHandedGrabMoveProvider")
+                {
+                    behaviour.enabled = false;
+                }
+            }
+        }
+
         // used by the scene builder: finds the right hand of an XR Origin (XR Interaction Toolkit starter rig)
         public static Transform FindRightController(Transform rig)
         {
@@ -180,7 +201,7 @@ namespace GardenWise
 
         private InputAction[] AllActions()
         {
-            return new[] { useTool, nextTool, toolOption, pause, guide, hints };
+            return new[] { useTool, nextTool, previousTool, toolOption, pause, guide, hints };
         }
 
         private void SetActions(bool on)
@@ -195,6 +216,7 @@ namespace GardenWise
 
         private bool PressedUse() { return useTool.WasPressedThisFrame(); }
         private bool PressedNextTool() { return nextTool.WasPressedThisFrame(); }
+        private bool PressedPreviousTool() { return previousTool.WasPressedThisFrame(); }
         private bool PressedToolOption() { return toolOption.WasPressedThisFrame(); }
         private bool PressedPause() { return pause.WasPressedThisFrame(); }
         private bool PressedGuide() { return guide.WasPressedThisFrame(); }
@@ -214,7 +236,8 @@ namespace GardenWise
 
         private bool PressedUse() { return Pressed(XRNode.RightHand, CommonUsages.triggerButton, ref triggerWasDown); }
         private bool PressedNextTool() { return Pressed(XRNode.RightHand, CommonUsages.primaryButton, ref primaryWasDown); }
-        private bool PressedToolOption() { return Pressed(XRNode.RightHand, CommonUsages.secondaryButton, ref secondaryWasDown); }
+        private bool PressedPreviousTool() { return Pressed(XRNode.RightHand, CommonUsages.secondaryButton, ref secondaryWasDown); }
+        private bool PressedToolOption() { return Pressed(XRNode.RightHand, CommonUsages.gripButton, ref gripWasDown); }
         private bool PressedPause() { return Pressed(XRNode.LeftHand, CommonUsages.menuButton, ref menuWasDown); }
         private bool PressedGuide() { return Pressed(XRNode.LeftHand, CommonUsages.secondaryButton, ref guideWasDown); }
         private bool PressedHints() { return Pressed(XRNode.LeftHand, CommonUsages.primaryButton, ref hintsWasDown); }
@@ -224,6 +247,7 @@ namespace GardenWise
         {
             PressedUse();
             PressedNextTool();
+            PressedPreviousTool();
             PressedToolOption();
         }
 #endif

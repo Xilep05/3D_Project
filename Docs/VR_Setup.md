@@ -31,8 +31,9 @@ Do **not** install the Meta XR All-in-One SDK: Unity OpenXR + Meta Quest Support
 | Left stick | walk |
 | Right pointer | aims at a tile (yellow line) or the bell |
 | Right trigger | use the tool / ring the bell |
-| A | next tool |
-| B | tool option: next seed, or barrel / tap |
+| A | next tool (7 tools) |
+| B | previous tool |
+| Right grip (side button) | tool option: next seed, or barrel / tap |
 | Left menu button (≡) | pause menu (resume, options, restart, main menu) |
 | Y | garden guide (crop cards and tools) |
 | X | morning tips |
@@ -44,7 +45,7 @@ File > Build Profiles > Android: scene list with **Main** first, Run Device = th
 
 ## Test in the editor without the headset
 
-Menu **GardenWise > VR > Simulate VR in Play Mode** (ticked), open Main and press Play: the XR Origin and the floating panels are used, and the **XR Device Simulator** is added for the session (nothing is saved in the scene). The keyboard and mouse play the headset and the controllers, and the simulator's help panel (bottom left of the Game view) lists the keys. The garden buttons are read through the Input System, so trigger, A, B, X, Y and menu work in the simulator as on the Quest. Untick the menu to go back to the desktop player.
+Menu **GardenWise > VR > Simulate VR in Play Mode** (ticked), open Main and press Play: the XR Origin and the floating panels are used, and the **XR Device Simulator** is added for the session (nothing is saved in the scene). The keyboard and mouse play the headset and the controllers, and the simulator's help panel (bottom left of the Game view) lists the keys. The garden buttons are read through the Input System, so trigger, A, B, grip, X, Y and menu work in the simulator as on the Quest. Untick the menu to go back to the desktop player.
 
 ## Troubleshooting the Quest build
 
@@ -57,3 +58,5 @@ Menu **GardenWise > VR > Simulate VR in Play Mode** (ticked), open Main and pres
 
 - Rendering on the Quest: when the project targets Android, the URP setup (GardenWise > Build Main Scene) turns off SSAO, HDR and post-processing, shortens the shadows and turns on the renderer's Tile-Only Mode; switching back to macOS and rebuilding the scene brings the full look back.
 - Grabbing the watering can and the seed bag (XR Grab Interactable), quick-question menu for Gaston.
+
+The jump and grab-move of the XR Interaction Toolkit rig are switched off by `XRGardenInput`: they used A and the grip, the same buttons as the tools.
