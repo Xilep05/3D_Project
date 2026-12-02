@@ -58,5 +58,6 @@ Next step: replace the simple shapes by the free CC0 models of Quaternius (Styli
 ## Gaston: controls
 
 - Gaston sits in the top-left corner: his portrait, and under it the **T** key. The player talks to him, there is no text field: **V** held down to ask a question out loud (it opens the bubble; the microphone and the V key show only while the bubble is open, and turn gold while he listens), **T** opens or closes the bubble to read his last reply, **Esc** closes it. Gaston uses the default microphone of the computer, or the one named in the Microphone field of `GardenerVoice`.
-- When the replies are pre-written tips (no online AI set up, or unreachable), the bubble says so in gold at its top.
-- Gaston answers with an online model when `Assets/StreamingAssets/ai_config.json` is filled in (see the README), else with the local model, else with written tips.
+- Gaston answers with an online model when `Assets/StreamingAssets/ai_config.json` is filled in (see the README), else with the local model. When the local model answers, the bubble says so in gold at its top; when no AI can answer, Gaston says so (no pre-written answers).
+- Gaston speaks English, like the rest of the game: his instructions, the garden state he gets with each question (with the player's current keys for the 7 tools) and his voice.
+- The morning tips of `UI/GardenHints` (every morning, and on the tips key) open Gaston's bubble and he reads them out; the old tips banner only shows in a scene without Gaston (`GameEvents.TipsShown`).

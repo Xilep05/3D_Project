@@ -15,6 +15,7 @@ namespace GardenWise
         public static event Action<Plant> PlantDied;
         public static event Action<float, WaterSource, bool> WaterUsed;
         public static event Action<string> GardenerAsked;
+        public static event Action<string> TipsShown;
 
         public static void RaiseGameStateChanged(GameState state) { GameStateChanged?.Invoke(state); }
         public static void RaiseDayStarted(int day) { DayStarted?.Invoke(day); }
@@ -25,5 +26,14 @@ namespace GardenWise
         public static void RaisePlantDied(Plant plant) { PlantDied?.Invoke(plant); }
         public static void RaiseWaterUsed(float litres, WaterSource source, bool wasted) { WaterUsed?.Invoke(litres, source, wasted); }
         public static void RaiseGardenerAsked(string question) { GardenerAsked?.Invoke(question); }
+
+        // the tips of the day (UI/GardenHints): Gaston says them when he is in the scene.
+        // Returns false when nobody listens, so the hints show their own banner instead
+        public static bool RaiseTipsShown(string tips)
+        {
+            if (TipsShown == null) return false;
+            TipsShown(tips);
+            return true;
+        }
     }
 }

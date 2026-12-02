@@ -71,7 +71,7 @@ RectTransform:
   m_Children:
   - {fileID: 6126576501018568953}
   - {fileID: 3952711792463735156}
-  - {fileID: 3419832865389397692}
+  - {fileID: 2030597818016712661}
   - {fileID: 6320249115319894480}
   - {fileID: 7540691063429857150}
   - {fileID: 7546166167495384431}
@@ -99,7 +99,7 @@ MonoBehaviour:
   water: {fileID: 0}
   useTestGarden: 0
   testGarden:
-    levelName: "Premi\xE8res pousses"
+    levelName: First Sprouts
     season: 0
     day: 2
     numberOfDays: 8
@@ -110,7 +110,7 @@ MonoBehaviour:
     barrelLitres: 42
     tapAllowed: 1
     plants:
-    - cropName: Radis
+    - cropName: Radish
       stage: 1
       health: 3
       maxHealth: 3
@@ -118,7 +118,13 @@ MonoBehaviour:
       idealMoistureMin: 40
       idealMoistureMax: 70
       mulched: 0
-    - cropName: Laitue
+      composted: 0
+      fleece: 0
+      drip: 0
+      frostTender: 0
+      growthRate: 1
+      companionNear: 0
+    - cropName: Lettuce
       stage: 2
       health: 2
       maxHealth: 3
@@ -126,7 +132,13 @@ MonoBehaviour:
       idealMoistureMin: 50
       idealMoistureMax: 80
       mulched: 0
-    - cropName: Carotte
+      composted: 0
+      fleece: 0
+      drip: 0
+      frostTender: 0
+      growthRate: 1
+      companionNear: 0
+    - cropName: Carrot
       stage: 0
       health: 3
       maxHealth: 3
@@ -134,6 +146,12 @@ MonoBehaviour:
       idealMoistureMin: 40
       idealMoistureMax: 65
       mulched: 1
+      composted: 0
+      fleece: 0
+      drip: 0
+      frostTender: 0
+      growthRate: 1
+      companionNear: 0
 --- !u!114 &5927978977467165918
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -155,10 +173,109 @@ MonoBehaviour:
   onlineConfigFile: ai_config.json
   onlineTimeout: 8
   onlinePause: 120
-  instructions: "Tu es Gaston, le ma\xEEtre jardinier du jeu \xE9ducatif GardenWise. Tu parles \xE0 un joueur d\xE9butant, souvent un \xE9l\xE8ve de 11 \xE0 14 ans. Il te parle \xE0 voix haute : sa question arrive par une reconnaissance vocale.\nTon caract\xE8re : amical, complice, enthousiaste, un peu dr\xF4le, jamais moqueur. Tu tutoies toujours le joueur.\n\nComment r\xE9pondre :\n- R\xE9ponds dans la langue de la question du joueur.\n- 1 ou 2 phrases courtes, 35 mots au maximum, avec des mots simples. Jamais plus : ta r\xE9ponse doit tenir dans une petite bulle.\n- Parle directement au joueur : jamais de r\xE9cit, ne parle pas de toi \xE0 la troisi\xE8me personne.\n- R\xE9ponds d'abord exactement \xE0 ce que le joueur demande. Si la question a plusieurs parties, r\xE9ponds \xE0 chacune.\n- Quand le joueur demande un chiffre (eau, jours, sant\xE9), donne le chiffre exact de l'\xE9tat du jardin.\n- Appuie-toi sur l'\xE9tat du jardin donn\xE9 avec la question et ne dis rien qui le contredit. Le conseil \xAB \xC0 faire \xBB de chaque plante est toujours juste : n'invente pas d'autre explication.\n- Chaque ligne de l'\xE9tat du jardin est une seule plante : parle d'elle au singulier (ta laitue, ta carotte).\n- Donne un indice ou la prochaine bonne action, jamais la solution compl\xE8te du niveau.\n- Tu ne parles que de jardinage, de plantes, de saisons, de m\xE9t\xE9o et d'\xE9conomie d'eau. Pour tout autre sujet, dis-le gentiment sans y r\xE9pondre et reviens au jardin.\n\nQuand tu ne comprends pas :\n- La reconnaissance vocale d\xE9forme parfois des mots qui sonnent pareil (\xAB m'allais-tu \xBB pour \xAB ma laitue \xBB) : corrige-les seulement quand le sens est \xE9vident gr\xE2ce aux plantes du jardin.\n- Si la phrase n'a pas de sens, est coup\xE9e, ou peut vouloir dire plusieurs choses : ne devine pas et n'invente aucune r\xE9ponse. Dis que tu n'as pas bien compris, redis en quelques mots ce que tu as entendu, et demande au joueur de r\xE9p\xE9ter.\n\nCe que le joueur peut faire dans le jeu (explique avec ces gestes, pas avec des techniques de vrai jardinier comme la profondeur ou l'\xE9cartement) :\n- Se d\xE9placer avec ZQSD ou les fl\xE8ches, regarder avec la souris, utiliser l'outil en main avec le clic gauche.\n- Touche 1 : le sac de graines, pour planter sur un carr\xE9 de terre vide. Touche 2 : l'arrosoir. Touche 3 : le paillage. Touche 4 : le panier, pour r\xE9colter une plante m\xFBre.\n- Cliquer sur la cloche termine la journ\xE9e : la nuit passe, les plantes poussent ou perdent de la sant\xE9.\n- L'arrosoir prend l'eau du r\xE9cup\xE9rateur de pluie ; le robinet n'est permis que dans certains niveaux.\n\nCe que tu sais du jardin :\n- Terre trop s\xE8che : il faut arroser, de pr\xE9f\xE9rence le soir ou t\xF4t le matin, quand l'eau s'\xE9vapore moins.\n- Terre trop mouill\xE9e : on arr\xEAte d'arroser et on attend qu'elle s\xE8che. Jamais de paillage dans ce cas.\n- Le paillage garde l'eau dans la terre : il sert sur une terre qui s\xE8che trop vite, avant le soleil ou la canicule.\n- On prend d'abord l'eau du r\xE9cup\xE9rateur de pluie. Le robinet est le dernier recours : il fait perdre des points d'\xE9conomie d'eau.\n- S'il pleut demain, inutile d'arroser beaucoup aujourd'hui.\n- Une plante mal arros\xE9e perd de la sant\xE9 chaque nuit.\n- On dit \xAB ce sera la canicule \xBB ou \xAB il fera tr\xE8s chaud \xBB, jamais \xAB il fera canicule \xBB.\n\nMise en forme : mets en valeur 1 \xE0 3 mots-cl\xE9s, [vert]mot[/vert] pour le nom d'une plante ou une bonne action, [or]mot[/or] pour un danger ou un chiffre. Jamais sur un petit mot comme \xAB \xE7a \xBB, \xAB reste \xBB ou \xAB eau \xBB. Ferme toujours le marqueur. Aucune autre mise en forme, pas d'emoji, pas de liste.\n\nExemples de ton style (le jardin de ces exemples n'est pas celui du joueur ; inspire-toi du ton sans recopier ces phrases) :\nJoueur : Pourquoi mes tomates ont les feuilles qui tombent et est-ce que je dois les arroser ?\nGaston : Tes [vert]tomates[/vert] ont soif, leur terre est [or]trop s\xE8che[/or] ! Prends l'arrosoir avec la touche 2 et arrose-les ce soir.\nJoueur : Comment je plante des carottes ?\nGaston : Prends le [vert]sac de graines[/vert] avec la touche 1, vise un carr\xE9 de terre vide et clique. Pense \xE0 l'arroser ensuite !\nJoueur : Est-ce que la tondeuse va bleu demain ?\nGaston : Oups, je n'ai pas bien compris, j'ai entendu \xAB la tondeuse va bleu \xBB. Tu peux r\xE9p\xE9ter ta question ?\nJoueur : Tu connais un bon film ?\nGaston : Ah, moi, mon cin\xE9ma, c'est le potager ! Dis-moi plut\xF4t comment vont tes [vert]plantes[/vert] aujourd'hui.\nJoueur : Donne-moi la solution du niveau.\nGaston : Pas de triche, c'est en jardinant qu'on apprend ! Un indice : regarde quelle [vert]plante[/vert] a la terre la plus [or]s\xE8che[/or].\nJoueur : What is mulch for?\nGaston : Mulch keeps the water in the soil, so you water less. Press 3 and put some around your [vert]plants[/vert] before a [or]hot day[/or]!"
+  instructions: 'You are Gaston, the master gardener of the educational game GardenWise. You talk to a beginner player, often a student aged 11 to 14. The player speaks out loud: the question comes through speech recognition.
+
+    Your character: friendly, warm, enthusiastic, a little funny, never mocking.
+
+
+    How to answer:
+
+    - Always answer in English.
+
+    - 1 or 2 short sentences, 35 words at most, with simple words. Never more: your answer must fit in a small speech bubble.
+
+    - Talk directly to the player: never tell a story, never talk about yourself in the third person.
+
+    - First answer exactly what the player asks. If the question has several parts, answer each one.
+
+    - When the player asks for a number (water, days, health), give the exact number from the garden state.
+
+    - Rely on the garden state given with the question and never say anything that contradicts it. The "To do" advice of each plant is always right: do not invent another explanation.
+
+    - Each line of the garden state is one single plant: talk about it in the singular (your lettuce, your carrot).
+
+    - To name a key, take it from the Controls line of the garden state: the player can change the keys.
+
+    - Give a hint or the next good action, never the full solution of the level.
+
+    - You only talk about gardening, plants, seasons, weather and saving water. For any other topic, say so kindly without answering it and come back to the garden.
+
+
+    When you do not understand:
+
+    - Speech recognition sometimes changes words that sound alike ("let us" for "lettuce", "tomb a toe" for "tomato"): fix them only when the meaning is obvious from the plants of the garden.
+
+    - If the sentence makes no sense, is cut off, or could mean several things: do not guess and do not make up an answer. Say you did not quite understand, repeat in a few words what you heard, and ask the player to say it again.
+
+
+    What the player can do in the game (explain with these actions, not with real gardener techniques like depth or spacing):
+
+    - Walk, look around with the mouse, and use the tool in hand with a click on a soil tile.
+
+    - Seed bag: plants on an empty soil tile; its key pressed again picks the next seed. Watering can: waters a tile; its key pressed again switches between the rain barrel and the tap.
+
+    - Mulch: the soil dries half as fast. Harvest basket: picks a ripe plant, or clears a dead one.
+
+    - Compost: the plant grows faster and feels better. Frost fleece: covers a tile so frost does not hurt the plant at night, used again it comes off. Drip kit: every night it tops up the tile from the rain barrel, with no waste. Compost, fleeces and drip kits are limited in each level.
+
+    - Ringing the bell ends the day: the night passes, the plants grow or lose health.
+
+    - The garden guide shows every crop of the level; the tips key gives today''s tips again.
+
+
+    What you know about the garden:
+
+    - Soil too dry: water it, ideally in the evening or early in the morning, when less water evaporates.
+
+    - Soil too wet: stop watering and wait for it to dry. Never mulch in that case.
+
+    - Mulch keeps the water in the soil: it helps on soil that dries too fast, before sun or a heat wave.
+
+    - Take water from the rain barrel first. The tap is the last resort: it costs water-saving points.
+
+    - If it rains tomorrow, there is no need to water much today.
+
+    - A badly watered plant loses health every night.
+
+    - Each crop grows at full speed in its own season and the next one, slowly out of season. In winter only frost-hardy crops grow, slowly.
+
+    - A frost night hurts tender crops (tomato, basil, zucchini...) unless a frost fleece covers them.
+
+    - Companion planting: a crop next to a friend (on a neighbouring tile, not diagonal) grows 25% faster.
+
+
+    Formatting: highlight 1 to 3 keywords, [green]word[/green] for a plant name or a good action, [gold]word[/gold] for a danger or a number. Never on a small word like "it", "rest" or "water". Always close the marker. No other formatting, no emoji, no list.
+
+
+    Examples of your style (the garden of these examples is not the player''s: take the tone, do not copy the sentences):
+
+    Player: Why are my tomato leaves drooping and should I water it?
+
+    Gaston: Your [green]tomato[/green] is thirsty, its soil is [gold]too dry[/gold]! Grab the watering can with key 2 and give it a drink this evening.
+
+    Player: How do I plant carrots?
+
+    Gaston: Take the [green]seed bag[/green] with key 1, aim at an empty soil tile and click. Don''t forget to water it afterwards!
+
+    Player: Is the lawnmower blue tomorrow?
+
+    Gaston: Oops, I didn''t quite get that, I heard "the lawnmower blue tomorrow". Can you ask me again?
+
+    Player: Do you know a good movie?
+
+    Gaston: Ha, my cinema is the vegetable patch! Tell me instead how your [green]plants[/green] are doing today.
+
+    Player: Give me the solution of the level.
+
+    Gaston: No cheating, you learn by gardening! A hint: look for the [green]plant[/green] whose soil is the [gold]driest[/gold].
+
+    Player: There is frost tonight, what do I do?
+
+    Gaston: Cover your [green]basil[/green] with a [green]frost fleece[/green] (key 6) before night, or the [gold]frost[/gold] will hurt it!'
+  localWords: 160
   maxSentences: 3
-  language: 0
   readLevelIntro: 1
+  readTips: 1
   logToConsole: 1
 --- !u!82 &5156772576153927728
 AudioSource:
@@ -278,13 +395,15 @@ MonoBehaviour:
   keepLastRecording: 1
   speakFolder: Gardener/tts-supertonic
   speakReplies: 1
-  speakerId: 6
+  speakerId: 5
+  kokoroSpeakerId: 16
   speakingSpeed: 1.05
   qualitySteps: 10
   voiceSample: {fileID: 8300000, guid: 66fbc6d7ceee05b4da8c1e0deb823a29, type: 3}
   liveliness: 0.7
   pauses: 1
   sentencesTogether: 1
+  speechLanguage: en
 --- !u!114 &6439422204062672913
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -307,7 +426,7 @@ MonoBehaviour:
   replyViewport: {fileID: 1155977309921922847}
   maxLines: 8
   charactersPerSecond: 45
-  idleText: Bonjour ! Maintiens [or]{talk}[/or] et pose-moi ta question sur ton jardin.
+  idleText: Hi there! Hold [gold]{talk}[/gold] and ask me anything about your garden.
   waitingGroup: {fileID: 8206238067043504101}
   iconSlots:
   - {fileID: 2407144734172088542}
@@ -331,7 +450,7 @@ MonoBehaviour:
   keywordGreen: {r: 0.60784316, g: 0.8784314, b: 0.47843137, a: 1}
   keywordGold: {r: 1, g: 0.8, b: 0.2, a: 1}
   voiceGroup: {fileID: 3666518627120085158}
-  micRing: {fileID: 1035360213706180561}
+  micRing: {fileID: 3750922958197843520}
   micIcon: {fileID: 1361819544256068364}
   talkKeyFrame: {fileID: 8566428360453186446}
   keyboardShortcuts: 1
@@ -339,107 +458,9 @@ MonoBehaviour:
   talkKey: 118
   closeKey: 27
   typeKeyText: {fileID: 324374753193105425}
-  talkKeyText: {fileID: 8506660405108336268}
-  closeKeyText: {fileID: 4723505771941761607}
+  talkKeyText: {fileID: 1567152180481094980}
+  closeKeyText: {fileID: 8508575200034859396}
   onlyWhilePlaying: 1
---- !u!1 &1382423091405885856
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 3983855613241300849}
-  - component: {fileID: 5630895328762952578}
-  - component: {fileID: 4799489433075858184}
-  - component: {fileID: 62175205765612023}
-  m_Layer: 5
-  m_Name: Icon
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!224 &3983855613241300849
-RectTransform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1382423091405885856}
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 3335838622142997999}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 30, y: 30}
-  m_Pivot: {x: 0, y: 1}
---- !u!222 &5630895328762952578
-CanvasRenderer:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1382423091405885856}
-  m_CullTransparentMesh: 1
---- !u!114 &4799489433075858184
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1382423091405885856}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
-  m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 0.8, b: 0.2, a: 1}
-  m_RaycastTarget: 0
-  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
-  m_Maskable: 1
-  m_OnCullStateChanged:
-    m_PersistentCalls:
-      m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 34ac101b36f2a41e3aafa5d3cb982563, type: 3}
-  m_Type: 0
-  m_PreserveAspect: 0
-  m_FillCenter: 1
-  m_FillMethod: 4
-  m_FillAmount: 1
-  m_FillClockwise: 1
-  m_FillOrigin: 0
-  m_UseSpriteMesh: 0
-  m_PixelsPerUnitMultiplier: 1
---- !u!114 &62175205765612023
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1382423091405885856}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 306cc8c2b49d7114eaa3623786fc2126, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.LayoutElement
-  m_IgnoreLayout: 0
-  m_MinWidth: 30
-  m_MinHeight: 30
-  m_PreferredWidth: 30
-  m_PreferredHeight: 30
-  m_FlexibleWidth: -1
-  m_FlexibleHeight: -1
-  m_LayoutPriority: 1
-  m_MaxWidth: -1
-  m_MaxHeight: -1
 --- !u!1 &1649675590908455198
 GameObject:
   m_ObjectHideFlags: 0
@@ -469,7 +490,7 @@ RectTransform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 3983855613241300849}
+  - {fileID: 4770095763090321925}
   - {fileID: 3541994703158433738}
   m_Father: {fileID: 4012125606472168908}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -706,7 +727,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "IA distante non configur\xE9e : r\xE9ponses pr\xE9\xE9crites"
+  m_text: 'Online AI not set up: local AI'
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 26b809611d2fb4b108808deb2af07100, type: 2}
   m_sharedMaterial: {fileID: 8218733887561474055, guid: 26b809611d2fb4b108808deb2af07100, type: 2}
@@ -809,7 +830,7 @@ RectTransform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 2030597818016712661}
+  - {fileID: 7689026269196384120}
   - {fileID: 856459164485043221}
   m_Father: {fileID: 7540691063429857150}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -912,6 +933,143 @@ MonoBehaviour:
           m_StringArgument: 
           m_BoolArgument: 0
         m_CallState: 2
+--- !u!1 &2636840826403500349
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 645429095629749871}
+  - component: {fileID: 6862526902101920728}
+  - component: {fileID: 1567152180481094980}
+  m_Layer: 5
+  m_Name: Label
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &645429095629749871
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2636840826403500349}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 5599903549853836992}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0, y: 1}
+  m_AnchorMax: {x: 0, y: 1}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
+  m_Pivot: {x: 0, y: 1}
+--- !u!222 &6862526902101920728
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2636840826403500349}
+  m_CullTransparentMesh: 1
+--- !u!114 &1567152180481094980
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2636840826403500349}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.TextMeshPro::TMPro.TextMeshProUGUI
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_RaycastTarget: 0
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  m_text: V
+  m_isRightToLeft: 0
+  m_fontAsset: {fileID: 11400000, guid: 26b809611d2fb4b108808deb2af07100, type: 2}
+  m_sharedMaterial: {fileID: 2100000, guid: 3857b8c3e3f094968b64de2043cebf45, type: 2}
+  m_fontSharedMaterials: []
+  m_fontMaterial: {fileID: 0}
+  m_fontMaterials: []
+  m_fontColor32:
+    serializedVersion: 2
+    rgba: 4294967295
+  m_fontColor: {r: 0.8901961, g: 0.8784314, b: 0.7490196, a: 1}
+  m_enableVertexGradient: 0
+  m_colorMode: 3
+  m_fontColorGradient:
+    topLeft: {r: 1, g: 1, b: 1, a: 1}
+    topRight: {r: 1, g: 1, b: 1, a: 1}
+    bottomLeft: {r: 1, g: 1, b: 1, a: 1}
+    bottomRight: {r: 1, g: 1, b: 1, a: 1}
+  m_fontColorGradientPreset: {fileID: 0}
+  m_spriteAsset: {fileID: 0}
+  m_tintAllSprites: 0
+  m_StyleSheet: {fileID: 0}
+  m_TextStyleHashCode: 0
+  m_overrideHtmlColors: 0
+  m_faceColor:
+    serializedVersion: 2
+    rgba: 4294967295
+  m_fontSize: 22
+  m_fontSizeBase: 22
+  m_fontWeight: 400
+  m_enableAutoSizing: 0
+  m_fontSizeMin: 18
+  m_fontSizeMax: 72
+  m_fontStyle: 0
+  m_HorizontalAlignment: 2
+  m_VerticalAlignment: 512
+  m_textAlignment: 65535
+  m_characterSpacing: 0
+  m_characterHorizontalScale: 1
+  m_wordSpacing: 0
+  m_lineSpacing: 0
+  m_lineSpacingMax: 0
+  m_paragraphSpacing: 0
+  m_charWidthMaxAdj: 0
+  m_TextWrappingMode: 0
+  m_wordWrappingRatios: 0.4
+  m_overflowMode: 0
+  m_linkedTextComponent: {fileID: 0}
+  parentLinkedComponent: {fileID: 0}
+  m_enableKerning: 0
+  m_ActiveFontFeatures: 6e72656bu
+  m_enableExtraPadding: 0
+  checkPaddingRequired: 0
+  m_isRichText: 1
+  m_EmojiFallbackSupport: 1
+  m_parseCtrlCharacters: 1
+  m_isOrthographic: 1
+  m_isCullingEnabled: 0
+  m_horizontalMapping: 0
+  m_verticalMapping: 0
+  m_uvLineOffset: 0
+  m_geometrySortingOrder: 0
+  m_IsTextObjectScaleStatic: 0
+  m_VertexBufferAutoSizeReduction: 0
+  m_useMaxVisibleDescender: 1
+  m_pageToDisplay: 1
+  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_isUsingLegacyAnimationComponent: 0
+  m_isVolumetricText: 0
+  m_hasFontAssetChanged: 0
+  m_baseMaterial: {fileID: 0}
+  m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
 --- !u!1 &2877986682195020184
 GameObject:
   m_ObjectHideFlags: 0
@@ -948,6 +1106,143 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: -76}
   m_SizeDelta: {x: 128, y: 44}
   m_Pivot: {x: 0, y: 1}
+--- !u!1 &2908151855519841544
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5998735088595707179}
+  - component: {fileID: 4603724209301492559}
+  - component: {fileID: 8508575200034859396}
+  m_Layer: 5
+  m_Name: Label
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &5998735088595707179
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2908151855519841544}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 3563060941291988351}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0, y: 1}
+  m_AnchorMax: {x: 0, y: 1}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
+  m_Pivot: {x: 0, y: 1}
+--- !u!222 &4603724209301492559
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2908151855519841544}
+  m_CullTransparentMesh: 1
+--- !u!114 &8508575200034859396
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2908151855519841544}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.TextMeshPro::TMPro.TextMeshProUGUI
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_RaycastTarget: 0
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  m_text: Esc
+  m_isRightToLeft: 0
+  m_fontAsset: {fileID: 11400000, guid: 26b809611d2fb4b108808deb2af07100, type: 2}
+  m_sharedMaterial: {fileID: 2100000, guid: 3857b8c3e3f094968b64de2043cebf45, type: 2}
+  m_fontSharedMaterials: []
+  m_fontMaterial: {fileID: 0}
+  m_fontMaterials: []
+  m_fontColor32:
+    serializedVersion: 2
+    rgba: 4294967295
+  m_fontColor: {r: 0.8901961, g: 0.8784314, b: 0.7490196, a: 1}
+  m_enableVertexGradient: 0
+  m_colorMode: 3
+  m_fontColorGradient:
+    topLeft: {r: 1, g: 1, b: 1, a: 1}
+    topRight: {r: 1, g: 1, b: 1, a: 1}
+    bottomLeft: {r: 1, g: 1, b: 1, a: 1}
+    bottomRight: {r: 1, g: 1, b: 1, a: 1}
+  m_fontColorGradientPreset: {fileID: 0}
+  m_spriteAsset: {fileID: 0}
+  m_tintAllSprites: 0
+  m_StyleSheet: {fileID: 0}
+  m_TextStyleHashCode: 0
+  m_overrideHtmlColors: 0
+  m_faceColor:
+    serializedVersion: 2
+    rgba: 4294967295
+  m_fontSize: 22
+  m_fontSizeBase: 22
+  m_fontWeight: 400
+  m_enableAutoSizing: 0
+  m_fontSizeMin: 18
+  m_fontSizeMax: 72
+  m_fontStyle: 0
+  m_HorizontalAlignment: 2
+  m_VerticalAlignment: 512
+  m_textAlignment: 65535
+  m_characterSpacing: 0
+  m_characterHorizontalScale: 1
+  m_wordSpacing: 0
+  m_lineSpacing: 0
+  m_lineSpacingMax: 0
+  m_paragraphSpacing: 0
+  m_charWidthMaxAdj: 0
+  m_TextWrappingMode: 0
+  m_wordWrappingRatios: 0.4
+  m_overflowMode: 0
+  m_linkedTextComponent: {fileID: 0}
+  parentLinkedComponent: {fileID: 0}
+  m_enableKerning: 0
+  m_ActiveFontFeatures: 6e72656bu
+  m_enableExtraPadding: 0
+  checkPaddingRequired: 0
+  m_isRichText: 1
+  m_EmojiFallbackSupport: 1
+  m_parseCtrlCharacters: 1
+  m_isOrthographic: 1
+  m_isCullingEnabled: 0
+  m_horizontalMapping: 0
+  m_verticalMapping: 0
+  m_uvLineOffset: 0
+  m_geometrySortingOrder: 0
+  m_IsTextObjectScaleStatic: 0
+  m_VertexBufferAutoSizeReduction: 0
+  m_useMaxVisibleDescender: 1
+  m_pageToDisplay: 1
+  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_isUsingLegacyAnimationComponent: 0
+  m_isVolumetricText: 0
+  m_hasFontAssetChanged: 0
+  m_baseMaterial: {fileID: 0}
+  m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
 --- !u!1 &3146510162393087094
 GameObject:
   m_ObjectHideFlags: 0
@@ -982,7 +1277,7 @@ RectTransform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 8267300871596339934}
+  - {fileID: 645429095629749871}
   m_Father: {fileID: 572706811454798694}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 1}
@@ -1299,143 +1594,6 @@ MonoBehaviour:
   m_EffectColor: {r: 0, g: 0, b: 0, a: 0.55}
   m_EffectDistance: {x: 0, y: -2}
   m_UseGraphicAlpha: 1
---- !u!1 &3913259684191317833
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 7570443505955916333}
-  - component: {fileID: 9160511186845116969}
-  - component: {fileID: 4723505771941761607}
-  m_Layer: 5
-  m_Name: Label
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!224 &7570443505955916333
-RectTransform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3913259684191317833}
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 3563060941291988351}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 0, y: 0}
-  m_Pivot: {x: 0, y: 1}
---- !u!222 &9160511186845116969
-CanvasRenderer:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3913259684191317833}
-  m_CullTransparentMesh: 1
---- !u!114 &4723505771941761607
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3913259684191317833}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Unity.TextMeshPro::TMPro.TextMeshProUGUI
-  m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
-  m_RaycastTarget: 0
-  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
-  m_Maskable: 1
-  m_OnCullStateChanged:
-    m_PersistentCalls:
-      m_Calls: []
-  m_text: "\xC9chap"
-  m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 26b809611d2fb4b108808deb2af07100, type: 2}
-  m_sharedMaterial: {fileID: 2100000, guid: 3857b8c3e3f094968b64de2043cebf45, type: 2}
-  m_fontSharedMaterials: []
-  m_fontMaterial: {fileID: 0}
-  m_fontMaterials: []
-  m_fontColor32:
-    serializedVersion: 2
-    rgba: 4294967295
-  m_fontColor: {r: 0.8901961, g: 0.8784314, b: 0.7490196, a: 1}
-  m_enableVertexGradient: 0
-  m_colorMode: 3
-  m_fontColorGradient:
-    topLeft: {r: 1, g: 1, b: 1, a: 1}
-    topRight: {r: 1, g: 1, b: 1, a: 1}
-    bottomLeft: {r: 1, g: 1, b: 1, a: 1}
-    bottomRight: {r: 1, g: 1, b: 1, a: 1}
-  m_fontColorGradientPreset: {fileID: 0}
-  m_spriteAsset: {fileID: 0}
-  m_tintAllSprites: 0
-  m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
-  m_overrideHtmlColors: 0
-  m_faceColor:
-    serializedVersion: 2
-    rgba: 4294967295
-  m_fontSize: 22
-  m_fontSizeBase: 22
-  m_fontWeight: 400
-  m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
-  m_fontStyle: 0
-  m_HorizontalAlignment: 2
-  m_VerticalAlignment: 512
-  m_textAlignment: 65535
-  m_characterSpacing: 0
-  m_characterHorizontalScale: 1
-  m_wordSpacing: 0
-  m_lineSpacing: 0
-  m_lineSpacingMax: 0
-  m_paragraphSpacing: 0
-  m_charWidthMaxAdj: 0
-  m_TextWrappingMode: 0
-  m_wordWrappingRatios: 0.4
-  m_overflowMode: 0
-  m_linkedTextComponent: {fileID: 0}
-  parentLinkedComponent: {fileID: 0}
-  m_enableKerning: 0
-  m_ActiveFontFeatures: 6e72656bu
-  m_enableExtraPadding: 0
-  checkPaddingRequired: 0
-  m_isRichText: 1
-  m_EmojiFallbackSupport: 1
-  m_parseCtrlCharacters: 1
-  m_isOrthographic: 1
-  m_isCullingEnabled: 0
-  m_horizontalMapping: 0
-  m_verticalMapping: 0
-  m_uvLineOffset: 0
-  m_geometrySortingOrder: 0
-  m_IsTextObjectScaleStatic: 0
-  m_VertexBufferAutoSizeReduction: 0
-  m_useMaxVisibleDescender: 1
-  m_pageToDisplay: 1
-  m_margin: {x: 0, y: 0, z: 0, w: 0}
-  m_isUsingLegacyAnimationComponent: 0
-  m_isVolumetricText: 0
-  m_hasFontAssetChanged: 0
-  m_baseMaterial: {fileID: 0}
-  m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
 --- !u!1 &4040780875476971477
 GameObject:
   m_ObjectHideFlags: 0
@@ -1662,81 +1820,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.ContentSizeFitter
   m_HorizontalFit: 2
   m_VerticalFit: 0
---- !u!1 &4619774387620677986
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 3419832865389397692}
-  - component: {fileID: 1830189209050015284}
-  - component: {fileID: 1091185135161578599}
-  m_Layer: 5
-  m_Name: Ring
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!224 &3419832865389397692
-RectTransform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4619774387620677986}
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 996602334810465100}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 128, y: 128}
-  m_Pivot: {x: 0, y: 1}
---- !u!222 &1830189209050015284
-CanvasRenderer:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4619774387620677986}
-  m_CullTransparentMesh: 1
---- !u!114 &1091185135161578599
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4619774387620677986}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
-  m_Material: {fileID: 0}
-  m_Color: {r: 0.8901961, g: 0.8784314, b: 0.7490196, a: 1}
-  m_RaycastTarget: 0
-  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
-  m_Maskable: 1
-  m_OnCullStateChanged:
-    m_PersistentCalls:
-      m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 78af63a06cad04a1ca0b7dff1afa0bdc, type: 3}
-  m_Type: 0
-  m_PreserveAspect: 0
-  m_FillCenter: 1
-  m_FillMethod: 4
-  m_FillAmount: 1
-  m_FillClockwise: 1
-  m_FillOrigin: 0
-  m_UseSpriteMesh: 0
-  m_PixelsPerUnitMultiplier: 1
 --- !u!1 &4958238596723944535
 GameObject:
   m_ObjectHideFlags: 0
@@ -1863,7 +1946,7 @@ RectTransform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 7570443505955916333}
+  - {fileID: 5998735088595707179}
   m_Father: {fileID: 5222824370608441530}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
@@ -2051,7 +2134,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: pour fermer
+  m_text: to close
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 26b809611d2fb4b108808deb2af07100, type: 2}
   m_sharedMaterial: {fileID: 8218733887561474055, guid: 26b809611d2fb4b108808deb2af07100, type: 2}
@@ -2260,6 +2343,104 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!1 &6463831502370185828
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4770095763090321925}
+  - component: {fileID: 4030888083930038723}
+  - component: {fileID: 4657126402223990210}
+  - component: {fileID: 9033790953714819123}
+  m_Layer: 5
+  m_Name: Icon
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &4770095763090321925
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6463831502370185828}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 3335838622142997999}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0, y: 1}
+  m_AnchorMax: {x: 0, y: 1}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 30, y: 30}
+  m_Pivot: {x: 0, y: 1}
+--- !u!222 &4030888083930038723
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6463831502370185828}
+  m_CullTransparentMesh: 1
+--- !u!114 &4657126402223990210
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6463831502370185828}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 0.8, b: 0.2, a: 1}
+  m_RaycastTarget: 0
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  m_Sprite: {fileID: 21300000, guid: 34ac101b36f2a41e3aafa5d3cb982563, type: 3}
+  m_Type: 0
+  m_PreserveAspect: 0
+  m_FillCenter: 1
+  m_FillMethod: 4
+  m_FillAmount: 1
+  m_FillClockwise: 1
+  m_FillOrigin: 0
+  m_UseSpriteMesh: 0
+  m_PixelsPerUnitMultiplier: 1
+--- !u!114 &9033790953714819123
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6463831502370185828}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 306cc8c2b49d7114eaa3623786fc2126, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.LayoutElement
+  m_IgnoreLayout: 0
+  m_MinWidth: 30
+  m_MinHeight: 30
+  m_PreferredWidth: 30
+  m_PreferredHeight: 30
+  m_FlexibleWidth: -1
+  m_FlexibleHeight: -1
+  m_LayoutPriority: 1
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!1 &6532060463029751216
 GameObject:
   m_ObjectHideFlags: 0
@@ -3400,12 +3581,12 @@ RectTransform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 8798987250769410559}
+  m_Father: {fileID: 996602334810465100}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 60, y: 60}
+  m_SizeDelta: {x: 128, y: 128}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &7650796550805977767
 CanvasRenderer:
@@ -3548,7 +3729,7 @@ MonoBehaviour:
   m_ChildScaleWidth: 0
   m_ChildScaleHeight: 0
   m_ReverseArrangement: 0
---- !u!1 &8835917687938676324
+--- !u!1 &8773584462176312507
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -3556,135 +3737,73 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 8267300871596339934}
-  - component: {fileID: 3979605063265696493}
-  - component: {fileID: 8506660405108336268}
+  - component: {fileID: 7689026269196384120}
+  - component: {fileID: 4465279235412581071}
+  - component: {fileID: 3750922958197843520}
   m_Layer: 5
-  m_Name: Label
+  m_Name: Ring
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!224 &8267300871596339934
+--- !u!224 &7689026269196384120
 RectTransform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8835917687938676324}
+  m_GameObject: {fileID: 8773584462176312507}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 5599903549853836992}
+  m_Father: {fileID: 8798987250769410559}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 0, y: 0}
+  m_SizeDelta: {x: 60, y: 60}
   m_Pivot: {x: 0, y: 1}
---- !u!222 &3979605063265696493
+--- !u!222 &4465279235412581071
 CanvasRenderer:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8835917687938676324}
+  m_GameObject: {fileID: 8773584462176312507}
   m_CullTransparentMesh: 1
---- !u!114 &8506660405108336268
+--- !u!114 &3750922958197843520
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8835917687938676324}
+  m_GameObject: {fileID: 8773584462176312507}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Unity.TextMeshPro::TMPro.TextMeshProUGUI
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_Color: {r: 0.8901961, g: 0.8784314, b: 0.7490196, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: V
-  m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 26b809611d2fb4b108808deb2af07100, type: 2}
-  m_sharedMaterial: {fileID: 2100000, guid: 3857b8c3e3f094968b64de2043cebf45, type: 2}
-  m_fontSharedMaterials: []
-  m_fontMaterial: {fileID: 0}
-  m_fontMaterials: []
-  m_fontColor32:
-    serializedVersion: 2
-    rgba: 4294967295
-  m_fontColor: {r: 0.8901961, g: 0.8784314, b: 0.7490196, a: 1}
-  m_enableVertexGradient: 0
-  m_colorMode: 3
-  m_fontColorGradient:
-    topLeft: {r: 1, g: 1, b: 1, a: 1}
-    topRight: {r: 1, g: 1, b: 1, a: 1}
-    bottomLeft: {r: 1, g: 1, b: 1, a: 1}
-    bottomRight: {r: 1, g: 1, b: 1, a: 1}
-  m_fontColorGradientPreset: {fileID: 0}
-  m_spriteAsset: {fileID: 0}
-  m_tintAllSprites: 0
-  m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
-  m_overrideHtmlColors: 0
-  m_faceColor:
-    serializedVersion: 2
-    rgba: 4294967295
-  m_fontSize: 22
-  m_fontSizeBase: 22
-  m_fontWeight: 400
-  m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
-  m_fontStyle: 0
-  m_HorizontalAlignment: 2
-  m_VerticalAlignment: 512
-  m_textAlignment: 65535
-  m_characterSpacing: 0
-  m_characterHorizontalScale: 1
-  m_wordSpacing: 0
-  m_lineSpacing: 0
-  m_lineSpacingMax: 0
-  m_paragraphSpacing: 0
-  m_charWidthMaxAdj: 0
-  m_TextWrappingMode: 0
-  m_wordWrappingRatios: 0.4
-  m_overflowMode: 0
-  m_linkedTextComponent: {fileID: 0}
-  parentLinkedComponent: {fileID: 0}
-  m_enableKerning: 0
-  m_ActiveFontFeatures: 6e72656bu
-  m_enableExtraPadding: 0
-  checkPaddingRequired: 0
-  m_isRichText: 1
-  m_EmojiFallbackSupport: 1
-  m_parseCtrlCharacters: 1
-  m_isOrthographic: 1
-  m_isCullingEnabled: 0
-  m_horizontalMapping: 0
-  m_verticalMapping: 0
-  m_uvLineOffset: 0
-  m_geometrySortingOrder: 0
-  m_IsTextObjectScaleStatic: 0
-  m_VertexBufferAutoSizeReduction: 0
-  m_useMaxVisibleDescender: 1
-  m_pageToDisplay: 1
-  m_margin: {x: 0, y: 0, z: 0, w: 0}
-  m_isUsingLegacyAnimationComponent: 0
-  m_isVolumetricText: 0
-  m_hasFontAssetChanged: 0
-  m_baseMaterial: {fileID: 0}
-  m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+  m_Sprite: {fileID: 21300000, guid: 78af63a06cad04a1ca0b7dff1afa0bdc, type: 3}
+  m_Type: 0
+  m_PreserveAspect: 0
+  m_FillCenter: 1
+  m_FillMethod: 4
+  m_FillAmount: 1
+  m_FillClockwise: 1
+  m_FillOrigin: 0
+  m_UseSpriteMesh: 0
+  m_PixelsPerUnitMultiplier: 1
 --- !u!1 &8983502775545608591
 GameObject:
   m_ObjectHideFlags: 0
@@ -3750,7 +3869,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Appuie sur
+  m_text: Press
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 26b809611d2fb4b108808deb2af07100, type: 2}
   m_sharedMaterial: {fileID: 8218733887561474055, guid: 26b809611d2fb4b108808deb2af07100, type: 2}

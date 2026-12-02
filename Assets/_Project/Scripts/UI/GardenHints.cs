@@ -104,7 +104,17 @@ namespace GardenWise
             List<string> hints = BuildHints(game);
             if (hints.Count == 0) hints.Add("All is well in the garden. Check the forecast before you water.");
 
-            text.text = string.Join("\n", hints.GetRange(0, Mathf.Min(maxHints, hints.Count)));
+            string tips = string.Join("\n", hints.GetRange(0, Mathf.Min(maxHints, hints.Count)));
+
+            // Gaston reads them out in his bubble when he is in the scene: the banner is only the fallback
+            if (GameEvents.RaiseTipsShown(tips))
+            {
+                timeLeft = 0f;
+                banner.gameObject.SetActive(false);
+                return;
+            }
+
+            text.text = tips;
             banner.gameObject.SetActive(true);
             group.alpha = 1f;
             timeLeft = showDuration;

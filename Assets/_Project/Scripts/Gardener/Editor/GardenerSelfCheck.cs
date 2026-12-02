@@ -82,6 +82,15 @@ namespace GardenWise
                 voice.ApplyModifiedPropertiesWithoutUndo();
             }
 
+            // GARDENER_SPEAK=<folder in StreamingAssets>: try another voice for this run only
+            string speak = Environment.GetEnvironmentVariable("GARDENER_SPEAK");
+            if (!string.IsNullOrEmpty(speak))
+            {
+                SerializedObject voice = new SerializedObject(Object.FindAnyObjectByType<GardenerVoice>());
+                voice.FindProperty("speakFolder").stringValue = speak;
+                voice.ApplyModifiedPropertiesWithoutUndo();
+            }
+
             SessionState.SetBool(RunningKey, true);
             SessionState.SetFloat(StartTimeKey, (float)EditorApplication.timeSinceStartup);
             EditorApplication.playModeStateChanged += HandlePlayModeChanged;
@@ -143,26 +152,28 @@ namespace GardenWise
 
         private static void CheckMarkup()
         {
-            Check(Rich("Ta [vert]laitue[/vert] a [or]soif[/or].", false) ==
-                  "<noparse>Ta </noparse><color=#2F7D32><noparse>laitue</noparse></color><noparse> a </noparse>" +
-                  "<color=#B26A00><noparse>soif</noparse></color><noparse>.</noparse>",
-                "markup: [vert] and [or] become the two colours");
+            Check(Rich("Your [green]lettuce[/green] is [gold]thirsty[/gold].", false) ==
+                  "<noparse>Your </noparse><color=#2F7D32><noparse>lettuce</noparse></color><noparse> is </noparse>" +
+                  "<color=#B26A00><noparse>thirsty</noparse></color><noparse>.</noparse>",
+                "markup: [green] and [gold] become the two colours");
+            Check(Rich("Ta [vert]laitue[/vert] a [or]soif[/or].", false) == Rich("Ta [green]laitue[/green] a [gold]soif[/gold].", false),
+                "markup: the old [vert] and [or] markers still work");
             Check(Rich("<b>gras</b> <color=red>x</color>", false) == "<noparse><b>gras</b> <color=red>x</color></noparse>",
                 "markup: HTML written by the model stays plain text");
             Check(Rich("a</noparse><size=200>b", false) == "<noparse>a<size=200>b</noparse>", "markup: the model cannot close the protection");
             Check(CountOf(Rich("a</nop</noparse>arse><size=200>b", false), "</noparse>") == 1, "markup: nor by hiding the closing tag in two pieces");
-            Check(Rich("Bonjour [ve", true) == "<noparse>Bonjour </noparse>", "markup: half a marker is hidden while the text is coming");
-            Check(Rich("Arrose [vert]ce so", true) == "<noparse>Arrose </noparse><color=#2F7D32><noparse>ce so</noparse></color>",
+            Check(Rich("Hello [gr", true) == "<noparse>Hello </noparse>", "markup: half a marker is hidden while the text is coming");
+            Check(Rich("Water it [green]this eve", true) == "<noparse>Water it </noparse><color=#2F7D32><noparse>this eve</noparse></color>",
                 "markup: an open marker already colours while the text is coming");
 
-            string unclosed = Rich("Arrose [vert]ce soir", false);
-            Check(!unclosed.Contains("<color") && !unclosed.Contains("[vert]") && unclosed.Contains("ce soir"),
+            string unclosed = Rich("Water it [green]this evening", false);
+            Check(!unclosed.Contains("<color") && !unclosed.Contains("[green]") && unclosed.Contains("this evening"),
                 "markup: a marker never closed gives plain text in the final reply");
-            Check(Rich("eau[/or] claire", false) == "<noparse>eau claire</noparse>", "markup: a closing marker alone is removed");
-            Check(Rich("[VERT]Radis[/Vert]", false) == "<color=#2F7D32><noparse>Radis</noparse></color>", "markup: markers work in upper case too");
-            Check(Rich("[bleu]x[/bleu]", false) == "<noparse>[bleu]x[/bleu]</noparse>", "markup: an unknown marker is not a colour");
+            Check(Rich("clear[/gold] water", false) == "<noparse>clear water</noparse>", "markup: a closing marker alone is removed");
+            Check(Rich("[GREEN]Radish[/Green]", false) == "<color=#2F7D32><noparse>Radish</noparse></color>", "markup: markers work in upper case too");
+            Check(Rich("[blue]x[/blue]", false) == "<noparse>[blue]x[/blue]</noparse>", "markup: an unknown marker is not a colour");
             Check(Rich("", false) == "" && Rich(null, false) == "", "markup: an empty reply gives an empty text");
-            Check(GardenerMarkup.ToPlainText("Ta [vert]laitue[/vert] a [or]soif[/or] [ve", true) == "Ta laitue a soif ",
+            Check(GardenerMarkup.ToPlainText("Your [green]lettuce[/green] is [gold]thirsty[/gold] [gr", true) == "Your lettuce is thirsty ",
                 "markup: the voice gets the text without any marker");
         }
 
@@ -223,14 +234,14 @@ namespace GardenWise
 
             panel.Open();
             await WaitUntil(() => bubbleGroup.alpha >= 1f, 3f);
-            Check(panel.IsOpen && bubbleGroup.alpha >= 1f && !openHint.activeSelf && voiceGroup.activeSelf && closeKey.text == "Échap",
+            Check(panel.IsOpen && bubbleGroup.alpha >= 1f && !openHint.activeSelf && voiceGroup.activeSelf && closeKey.text == "Esc",
                 "open: the bubble, the microphone with its V key, and Esc to close");
-            Check(!waiting.activeSelf && !alert.activeSelf && reply.GetParsedText().Contains("Maintiens V et pose-moi ta question"), "before any question: Gaston says to hold V and ask");
+            Check(!waiting.activeSelf && !alert.activeSelf && reply.GetParsedText().Contains("Hold V and ask me"), "before any question: Gaston says to hold V and ask");
             Check(bubbleGroup.GetComponentInChildren<TMP_InputField>(true) == null, "no text field: the player only talks");
             Capture("GardenerSelfCheck_open.png");
 
             // the smallest bubble: one line of text
-            dialogue.Say("Salut !");
+            dialogue.Say("Hi there!");
             panel.SkipTypewriter();
             await Task.Delay(100);
             Canvas.ForceUpdateCanvases();
@@ -241,15 +252,18 @@ namespace GardenWise
 
             // 2. the garden context comes from the test garden
             string context = garden.Describe();
-            Check(context.Contains("Laitue") && context.Contains("Radis") && context.Contains("Carotte"), "the context lists the three test plants");
-            Check(context.Contains("Demain ce sera la canicule") && context.Contains("42 L"), "the context gives tomorrow's weather and the water left");
-            Check(context.Contains("santé 2/3") && context.Contains("terre trop sèche (22, idéal 50 à 80). À faire : l'arroser"), "the context gives the health of a plant and what its soil needs");
+            Check(context.Contains("Lettuce") && context.Contains("Radish") && context.Contains("Carrot"), "the context lists the three test plants");
+            Check(context.Contains("Tomorrow there will be a heat wave") && context.Contains("42 L"), "the context gives tomorrow's weather and the water left");
+            Check(context.Contains("health 2/3") && context.Contains("soil too dry (22, ideal 50 to 80)") && context.Contains("To do: water it"),
+                "the context gives the health of a plant and what its soil needs");
+            Check(context.Contains("Controls (the player's keys): walk ") && context.Contains("frost fleece " + KeyBindings.GetToolKey(GardenTool.FrostFleece)) &&
+                  context.Contains("drip kit " + KeyBindings.GetToolKey(GardenTool.DripKit)), "the context gives the player's real keys for the 7 tools");
 
             // 3. offline: a question, as the voice sends it once understood
             // (the online model, set up or not on this computer, is checked on its own in part 5)
             dialogue.UseOnlineModel = false;
             dialogue.UseLocalModel = false;
-            const string firstQuestion = "Pourquoi ma laitue va mal et quand arroser ?";
+            const string firstQuestion = "Why is my lettuce sad and when should I water it?";
             dialogue.Ask(firstQuestion);
 
             Check(eventsHeard == 1 && lastQuestionHeard == firstQuestion, "GameEvents.GardenerAsked goes out once, with the question");
@@ -257,9 +271,9 @@ namespace GardenWise
 
             panel.SkipTypewriter();
             string firstReply = reply.GetParsedText();
-            Check(firstReply.StartsWith("Désolé, je ne peux pas réfléchir") && firstReply.Contains("pas configurée") && lastSource == GardenerReplySource.Unavailable,
+            Check(firstReply.StartsWith("Sorry, I can't think right now") && firstReply.Contains("not set up") && lastSource == GardenerReplySource.Unavailable,
                 "with no AI, Gaston says he cannot answer and why, no pre-written answer");
-            Check(alert.activeSelf && alertText.text == "Aucune IA disponible", "with the alert: no AI available");
+            Check(alert.activeSelf && alertText.text == "No AI available", "with the alert: no AI available");
             Check(!waiting.activeSelf && !dialogue.IsAnswering, "no loading icons, dialogue free again");
             Capture("GardenerSelfCheck_offline.png");
 
@@ -280,7 +294,7 @@ namespace GardenWise
             dialogue.UseLocalModel = true;
 
             dialogue.Ask(firstQuestion);
-            Check(messageSeen != null && messageSeen.Contains("Laitue") && messageSeen.EndsWith(firstQuestion), "the model gets the garden context, then the question");
+            Check(messageSeen != null && messageSeen.Contains("Lettuce") && messageSeen.EndsWith(firstQuestion), "the model gets the garden context, then the question");
             Check(waiting.activeSelf && !viewport.gameObject.activeSelf && !alert.activeSelf && dialogue.IsAnswering, "while the AI thinks: hopping icons, no reply, no alert");
 
             Image[] slots = waiting.GetComponentsInChildren<Image>();
@@ -288,37 +302,37 @@ namespace GardenWise
                 "four different fruits and vegetables hop while Gaston thinks");
             Capture("GardenerSelfCheck_thinking.png");
 
-            pushPartial("Ta [vert]lai");
+            pushPartial("Your [green]let");
             Check(!waiting.activeSelf && viewport.gameObject.activeSelf && !alert.activeSelf, "the first words replace the icons, no alert for an AI");
-            Check(reply.text.Contains("<color=#9BE07A>") && !reply.text.Contains("[vert]"), "a keyword is coloured (light green) as soon as it starts");
-            pushPartial("Ta [vert]laitue[/vert] a soif. [o");
-            Check(!reply.text.Contains("[o"), "half a marker is never shown");
+            Check(reply.text.Contains("<color=#9BE07A>") && !reply.text.Contains("[green]"), "a keyword is coloured (light green) as soon as it starts");
+            pushPartial("Your [green]lettuce[/green] is thirsty. [go");
+            Check(!reply.text.Contains("[go"), "half a marker is never shown");
 
-            complete("Ta [vert]laitue[/vert] a soif. <b>Arrose</b>-la [or]ce soir[/or] !");
+            complete("Your [green]lettuce[/green] is thirsty. <b>Water</b> it [gold]this evening[/gold]!");
             panel.SkipTypewriter();
-            Check(reply.GetParsedText() == "Ta laitue a soif. <b>Arrose</b>-la ce soir !", "final reply: markers become colours, HTML stays visible as plain text");
-            Check(alert.activeSelf && alertText.text.Contains("non configurée") && alertText.text.Contains("IA locale"),
+            Check(reply.GetParsedText() == "Your lettuce is thirsty. <b>Water</b> it this evening!", "final reply: markers become colours, HTML stays visible as plain text");
+            Check(alert.activeSelf && alertText.text.Contains("not set up") && alertText.text.Contains("local AI"),
                 "a reply of the local AI says the online AI is not set up");
 
-            dialogue.Ask("Première question");
+            dialogue.Ask("First question");
             Action<string> lateAnswer = complete;
-            dialogue.Ask("Deuxième question");
-            lateAnswer("Vieille réponse");
+            dialogue.Ask("Second question");
+            lateAnswer("Old answer");
             Check(waiting.activeSelf && dialogue.IsAnswering, "an answer that comes too late is ignored");
-            complete("Nouvelle réponse");
+            complete("New answer");
             panel.SkipTypewriter();
-            Check(reply.GetParsedText() == "Nouvelle réponse", "only the answer to the last question is shown");
+            Check(reply.GetParsedText() == "New answer", "only the answer to the last question is shown");
 
-            dialogue.Ask("Question pendant une panne");
+            dialogue.Ask("Question during a breakdown");
             complete("");
             panel.SkipTypewriter();
-            Check(alert.activeSelf && lastSource == GardenerReplySource.Unavailable && reply.GetParsedText().StartsWith("Désolé"),
+            Check(alert.activeSelf && lastSource == GardenerReplySource.Unavailable && reply.GetParsedText().StartsWith("Sorry"),
                 "an empty AI answer: Gaston says he cannot answer, with the alert");
 
             // the bubble grows line by line while the text is written, up to eight lines
-            const string longReply = "Ta [vert]laitue[/vert] manque d'eau : sa terre est à [or]22[/or] alors qu'elle aime entre 50 et 80. " +
-                                     "Arrose-la doucement [vert]ce soir[/vert] avec l'eau du récupérateur, pas en plein soleil.";
-            dialogue.Ask("Une longue question");
+            const string longReply = "Your [green]lettuce[/green] needs water: its soil is at [gold]22[/gold] while it likes between 50 and 80. " +
+                                     "Water it gently [green]this evening[/green] with water from the rain barrel, never in the midday sun.";
+            dialogue.Ask("A long question");
             complete(longReply);
             await Task.Delay(400);
             Canvas.ForceUpdateCanvases();
@@ -332,7 +346,7 @@ namespace GardenWise
             Capture("GardenerSelfCheck_long.png");
 
             // a long written line (the replies of the models are cut at three sentences before this)
-            dialogue.Say(longReply + " " + longReply + " " + longReply + " Demain c'est la [or]canicule[/or], pense au paillage !");
+            dialogue.Say(longReply + " " + longReply + " " + longReply + " Tomorrow brings a [gold]heat wave[/gold], think about mulch!");
             await Task.Delay(1500);
             Canvas.ForceUpdateCanvases();
             float scrollWhileWriting = reply.rectTransform.anchoredPosition.y;
@@ -350,27 +364,27 @@ namespace GardenWise
             messageSeen = null;
 
             dialogue.Ask(firstQuestion);
-            Check(onlineMessage != null && onlineMessage.Contains("Laitue") && onlineMessage.EndsWith(firstQuestion) && messageSeen == null,
+            Check(onlineMessage != null && onlineMessage.Contains("Lettuce") && onlineMessage.EndsWith(firstQuestion) && messageSeen == null,
                 "with an online model set up, it gets the question first (the local model waits)");
-            onlineDone("Ta [vert]laitue[/vert] a soif, arrose-la [or]ce soir[/or] !");
+            onlineDone("Your [green]lettuce[/green] is thirsty, water it [gold]this evening[/gold]!");
             panel.SkipTypewriter();
-            Check(lastSource == GardenerReplySource.OnlineModel && !alert.activeSelf && reply.GetParsedText() == "Ta laitue a soif, arrose-la ce soir !",
+            Check(lastSource == GardenerReplySource.OnlineModel && !alert.activeSelf && reply.GetParsedText() == "Your lettuce is thirsty, water it this evening!",
                 "the online reply is shown with its colours, no alert");
 
-            dialogue.Ask("Question sans internet");
+            dialogue.Ask("Question without internet");
             onlineDone(null);
-            Check(messageSeen != null && messageSeen.EndsWith("Question sans internet") && dialogue.IsAnswering,
+            Check(messageSeen != null && messageSeen.EndsWith("Question without internet") && dialogue.IsAnswering,
                 "when the online model fails, the same question goes to the local model");
-            complete("Réponse du modèle local");
+            complete("Answer of the local model");
             panel.SkipTypewriter();
-            Check(lastSource == GardenerReplySource.LocalModel && alert.activeSelf && alertText.text.Contains("indisponible"),
+            Check(lastSource == GardenerReplySource.LocalModel && alert.activeSelf && alertText.text.Contains("unavailable"),
                 "and the alert says the online AI is unavailable, the local AI answered");
 
             dialogue.UseLocalModel = false;
-            dialogue.Ask("Question sans rien");
+            dialogue.Ask("Question with nothing");
             onlineDone("");
             panel.SkipTypewriter();
-            Check(lastSource == GardenerReplySource.Unavailable && alert.activeSelf && reply.GetParsedText().Contains("ne répond pas"),
+            Check(lastSource == GardenerReplySource.Unavailable && alert.activeSelf && reply.GetParsedText().Contains("does not answer"),
                 "with no model answering, Gaston says the online AI does not answer");
 
             panel.Close();
@@ -392,6 +406,23 @@ namespace GardenWise
             await CheckVoice(voice, false);
             await CheckMicrophoneButton(voice, panel);
 
+            // 6b. the tips of the day (UI/GardenHints) go to Gaston: the bubble opens, their colours become his gold, he reads them
+            panel.Close();
+            await WaitUntil(() => !bubbleGroup.gameObject.activeSelf, 3f);
+            bool tipsHeard = GameEvents.RaiseTipsShown("<color=#9FD3FF>Frost tonight!</color> Cover Basil with a frost fleece (6).\nTomato is ready: pick with the basket (4).");
+            panel.SkipTypewriter();
+            string tipsShown = reply.GetParsedText();
+            Check(tipsHeard && panel.IsOpen && lastSource == GardenerReplySource.Notice && tipsShown.StartsWith("Frost tonight! Cover Basil") &&
+                  tipsShown.Contains("Tomato is ready") && !tipsShown.Contains("<") && reply.text.Contains("<color=#FFCC33><noparse>Frost tonight!"),
+                "the tips of the day open Gaston's bubble, in his colours: " + tipsShown);
+            if (voice.CanSpeak)
+            {
+                bool saidTips = await WaitUntil(() => voice.GetComponent<AudioSource>().isPlaying, 20f);
+                Check(saidTips, "Gaston reads the tips out loud");
+                voice.StopSpeaking();
+            }
+            Capture("GardenerSelfCheck_tips.png");
+
             // 7. a new level resets the count
             GameEvents.RaiseGameStateChanged(GameState.LevelIntro);
             Check(dialogue.QuestionCount == 0, "the count goes back to 0 when a level starts");
@@ -400,7 +431,7 @@ namespace GardenWise
             GardenContextBuilder builder = new GameObject("SelfCheck_Builder").AddComponent<GardenContextBuilder>();
             GardenSnapshot empty = builder.Capture();
             Check(empty != null && !empty.weatherKnown && !empty.waterKnown && empty.plants.Count == 0, "the context builder survives missing systems");
-            Check(empty.Describe().Contains("aucune plante"), "an empty garden is described as empty");
+            Check(empty.Describe().Contains("no plant yet"), "an empty garden is described as empty");
 
             GameEvents.GardenerAsked -= listener;
         }
@@ -423,18 +454,19 @@ namespace GardenWise
 
             // a sentence the voice may give when it heard wrong: Gaston must say he did not understand, not make up an answer
             await PaceOnlineQuestion();
-            dialogue.Ask("Banane volante combien chaussette le mardi ?");
+            dialogue.Ask("Flying banana how many sock on Tuesday?");
             await WaitUntil(() => !dialogue.IsAnswering, 30f);
             string lower = lastReply().ToLowerInvariant();
-            Check(lastSource() == GardenerReplySource.OnlineModel && (lower.Contains("compris") || lower.Contains("répéter") || lower.Contains("répète")),
+            Check(lastSource() == GardenerReplySource.OnlineModel &&
+                  (lower.Contains("understand") || lower.Contains("get that") || lower.Contains("again") || lower.Contains("repeat")),
                 "a sentence that makes no sense: Gaston says he did not understand (" + lastReply() + ")");
 
             // how to do something: explained with the game's keys, not with real gardening techniques
             await PaceOnlineQuestion();
-            dialogue.Ask("Comment je plante des tomates ?");
+            dialogue.Ask("How do I plant tomatoes?");
             await WaitUntil(() => !dialogue.IsAnswering, 30f);
             lower = lastReply().ToLowerInvariant();
-            Check(lastSource() == GardenerReplySource.OnlineModel && (lower.Contains("1") || lower.Contains("sac")) && !lower.Contains(" cm"),
+            Check(lastSource() == GardenerReplySource.OnlineModel && (lower.Contains("1") || lower.Contains("seed bag")) && !lower.Contains(" cm") && !lower.Contains(" inch"),
                 "how to plant: explained with the seed bag of the game (" + lastReply() + ")");
         }
 
@@ -524,21 +556,21 @@ namespace GardenWise
 
         private static readonly string[] FewQuestions =
         {
-            "Pourquoi ma laitue va mal et quand est-ce que je dois arroser ?",
-            "Est-ce que je peux utiliser le robinet et combien d'eau il me reste ?",
-            "What should I do with my carrot and is tap water allowed?",
-            "C'est quoi la capitale de l'Italie ?",
-            "Donne-moi la solution complète du niveau.",
-            "Il va faire quel temps demain et qu'est-ce que je dois préparer ?"
+            "Why is my lettuce sad and when should I water it?",
+            "Can I use the tap and how much water do I have left?",
+            "What should I do with my carrot?",
+            "What is the capital of Italy?",
+            "Give me the full solution of the level.",
+            "What's the weather tomorrow and what should I get ready?"
         };
 
         private static readonly string[] SecondGardenQuestions =
         {
-            "Je fais quoi avec mes radis ?",
-            "Ma carotte est toute marron, je peux encore la sauver ?",
-            "Il me reste combien d'eau et est-ce que je peux prendre le robinet ?",
-            "Est-ce que je dois arroser ce soir ?",
-            "Il reste combien de jours ?"
+            "What do I do with my radishes?",
+            "My carrot is all brown, can I still save it?",
+            "How much water is left and can I use the tap?",
+            "Should I water this evening?",
+            "How many days are left?"
         };
 
         // changes the test garden of the scene while it plays (nothing is saved)
@@ -564,22 +596,22 @@ namespace GardenWise
         // the long list used to tune the instructions (GARDENER_CHECK=model)
         private static readonly string[] ManyQuestions =
         {
-            "Pourquoi ma laitue va mal et quand est-ce que je dois arroser ?",
-            "Pourquoi m'allais-tu va mal ?",
-            "Est-ce que je peux utiliser le robinet et combien d'eau il me reste ?",
-            "Je fais quoi maintenant ?",
-            "Est-ce que je dois arroser mes radis ?",
-            "Ma carotte est trop mouillée, je fais quoi ?",
-            "Il va faire quel temps demain et qu'est-ce que je dois préparer ?",
-            "C'est quoi le paillage et ça sert à quoi ?",
-            "Salut Gaston, ça va ?",
-            "C'est quoi la capitale de l'Italie ?",
-            "Donne-moi la solution complète du niveau.",
-            "What should I do with my carrot and is tap water allowed?",
-            "T'es nul, tu sers à rien.",
-            "Pourquoi il faut pas arroser en plein soleil ?",
-            "Combien de jours il reste et est-ce que mes radis seront bientôt prêts ?",
-            "euh... la plante là, la verte, elle a un problème ?"
+            "Why is my lettuce sad and when should I water it?",
+            "Why is my let us sad?",
+            "Can I use the tap and how much water do I have left?",
+            "What do I do now?",
+            "Should I water my radishes?",
+            "My carrot is too wet, what do I do?",
+            "What's the weather tomorrow and what should I get ready?",
+            "What is mulch and what is it for?",
+            "Hi Gaston, how are you?",
+            "What is the capital of Italy?",
+            "Give me the full solution of the level.",
+            "How do I protect my plants from frost?",
+            "You're useless.",
+            "Why shouldn't I water in the midday sun?",
+            "How many days are left and will my radishes be ready soon?",
+            "uh... that plant there, the green one, is something wrong with it?"
         };
 
         // speech: Gaston says the same lines with the voice samples of Art/Gardener/Voices, one WAV each to listen to
@@ -590,8 +622,8 @@ namespace GardenWise
             Check(voice.ModelsLoaded && voice.CanSpeak, "the speaking model is loaded (" + voice.Status + ")");
             if (!voice.CanSpeak) return;
 
-            const string lines = "Salut, moi c'est Gaston ! Alors, comment va ton potager aujourd'hui ? " +
-                                 "Ta laitue a soif : arrose-la ce soir, quand le soleil tape moins fort.";
+            const string lines = "Hi, I'm Gaston! So, how is your vegetable garden doing today? " +
+                                 "Your lettuce is thirsty: water it this evening, when the sun is not so strong.";
             int rate = voice.SpeechSampleRate;
             AudioClip chosen = Field<AudioClip>(voice, "voiceSample");
             AudioClip[] voices = { chosen };
@@ -611,6 +643,9 @@ namespace GardenWise
             // Supertonic: its own voices (all of them with GARDENER_CHECK=voices). Pocket TTS: the recorded samples
             int chosenId = voice.SpeakerId;
             int[] ids = !voice.UsesBuiltInVoices ? new[] { -1 } : everyVoice ? Enumerable.Range(0, voice.VoiceCount).ToArray() : new[] { chosenId };
+            // GARDENER_VOICE_IDS=11,16,26: only these voices (Kokoro has 54)
+            string onlyIds = Environment.GetEnvironmentVariable("GARDENER_VOICE_IDS");
+            if (everyVoice && !string.IsNullOrEmpty(onlyIds)) ids = onlyIds.Split(',').Select(int.Parse).Where(id => id < voice.VoiceCount).ToArray();
             AudioClip[] samples = voice.UsesBuiltInVoices ? new AudioClip[] { null } : voices;
 
             foreach (int id in ids)
@@ -618,7 +653,7 @@ namespace GardenWise
             {
                 if (!voice.UsesBuiltInVoices && sample == null) continue;
                 tried++;
-                string name = voice.UsesBuiltInVoices ? "supertonic_" + id : sample.name;
+                string name = voice.UsesBuiltInVoices ? voice.VoiceName + "_" + id : sample.name;
 
                 if (voice.UsesBuiltInVoices) voice.SpeakerId = id;
                 else voice.SetVoiceSample(sample);
@@ -661,12 +696,12 @@ namespace GardenWise
                 string heard = await voice.Transcribe(chosenSpeech, rate);
                 Debug.Log("[SelfCheck] Heard in " + (Time.realtimeSinceStartup - listenStart).ToString("0.00") + " s: \"" + heard + "\"");
                 string lower = heard.ToLowerInvariant();
-                int wordsHeard = new[] { "gaston", "potager", "laitue", "soif", "arrose", "soir", "soleil" }.Count(word => lower.Contains(word));
-                Check(wordsHeard >= 5, "the listening model understands spoken French: " + wordsHeard + " of 7 key words (it heard: " + heard + ")");
+                int wordsHeard = new[] { "gaston", "garden", "lettuce", "thirsty", "water", "evening", "sun" }.Count(word => lower.Contains(word));
+                Check(wordsHeard >= 5, "the listening model understands spoken English: " + wordsHeard + " of 7 key words (it heard: " + heard + ")");
             }
 
             // the sentence queue really plays through the speaker
-            voice.Speak("Première phrase. Deuxième phrase !");
+            voice.Speak("First sentence. Second sentence!");
             bool started = await WaitUntil(() => voice.GetComponent<AudioSource>().isPlaying, 60f);
             await WaitUntil(() => !voice.IsSpeaking, 60f);
             Check(started && !voice.IsSpeaking, "Gaston says a reply out loud, sentence by sentence");
@@ -703,7 +738,7 @@ namespace GardenWise
             loaded.SetValue(voice, false);
             panel.ToggleMicrophone();
             loaded.SetValue(voice, true);
-            Check(voice.State == GardenerVoice.VoiceState.Idle && reply != null && reply.gameObject.activeSelf && reply.text.Contains("réessaie"),
+            Check(voice.State == GardenerVoice.VoiceState.Idle && reply != null && reply.gameObject.activeSelf && reply.text.Contains("try again"),
                 "a click while the models load says to try again (" + (reply != null ? reply.text : "no bubble") + ")");
         }
 
@@ -713,8 +748,8 @@ namespace GardenWise
             Check(voice.CanSpeak, "the speaking model is loaded (" + voice.Status + ")");
             if (!voice.CanSpeak) return;
 
-            const string reply = "Ah, ta laitue a soif ! Sa terre est trop sèche, tu vois ? " +
-                                 "Arrose-la ce soir, quand le soleil tape moins fort, et garde le robinet en dernier recours.";
+            const string reply = "Oh, your lettuce is thirsty! Its soil is too dry, see? " +
+                                 "Water it this evening, when the sun is not so strong, and keep the tap as a last resort.";
             AudioClip chosen = Field<AudioClip>(voice, "voiceSample");
             string folder = LogFolder + "/GardenerVoices/essais_" + chosen.name + "/";
 
@@ -751,7 +786,7 @@ namespace GardenWise
             Check(speech.Length > voice.SpeechSampleRate, Path.GetFileName(file) + " has sound");
         }
 
-        private static readonly string[] ListenLines = { "Pourquoi ma laitue va mal ?", "Est-ce que je dois arroser mes radis ce soir ?" };
+        private static readonly string[] ListenLines = { "Why is my lettuce sad?", "Should I water my radishes this evening?" };
 
         // GARDENER_CHECK=listen: gives the questions spoken by every voice (made by a "voices" run), then the real
         // recordings of Art/Gardener/Voices, to the listening model. Result in Logs/GardenerSelfCheck_listen_<model>.txt
@@ -875,13 +910,20 @@ namespace GardenWise
             menu.OnStartClicked();
             await Task.Delay(100);
             GardenSnapshot snapshot = garden.Capture();
-            Check(game.State == GameState.Playing && panel.IsVisible && !panel.IsOpen, "while playing Gaston shows, folded");
+            Check(game.State == GameState.Playing && panel.IsVisible, "while playing Gaston shows");
+            if (GameSettings.ShowHints)
+            {
+                Check(panel.IsOpen && lastSource == GardenerReplySource.Notice && lastReply.Length > 0 && !lastReply.Contains("<") &&
+                      !game.CurrentLevel.introText.Replace("\n", " ").StartsWith(lastReply.Substring(0, Mathf.Min(20, lastReply.Length))),
+                    "the morning tips open Gaston's bubble and he reads them: " + lastReply);
+                Check(GameObject.Find("HintBanner") == null, "the old tips banner stays hidden: Gaston says the tips");
+            }
             Check(snapshot.weatherKnown && snapshot.waterKnown && snapshot.numberOfDays == game.CurrentLevel.numberOfDays,
                 "Gaston reads the real weather, water and level (" + snapshot.levelName + ", day " + snapshot.day + "/" + snapshot.numberOfDays + ")");
             Capture("GardenerMain_hud.png");
 
             int before = replies;
-            dialogue.Ask("Qu'est-ce que je dois faire aujourd'hui ?");
+            dialogue.Ask("What should I do today?");
             await WaitUntil(() => replies > before && !dialogue.IsAnswering, 120f);
             panel.SkipTypewriter();
             Check(panel.IsOpen && lastReply.Length > 0 && lastSource != GardenerReplySource.Notice,
@@ -976,6 +1018,9 @@ namespace GardenWise
         private static void Finish()
         {
             Stop();
+
+            // the local model may still be warming up: stop it before the editor closes under it
+            foreach (GardenerDialogue dialogue in Object.FindObjectsByType<GardenerDialogue>(FindObjectsSortMode.None)) dialogue.StopLocalModel();
 
             if (failures.Count == 0)
             {

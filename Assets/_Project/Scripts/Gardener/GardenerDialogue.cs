@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.IO;
+using System.Reflection;
 using System.Text;
 using System.Threading.Tasks;
 using LLMUnity;
@@ -9,12 +10,6 @@ using UnityEngine.Networking;
 
 namespace GardenWise
 {
-    public enum GardenerLanguage
-    {
-        French,
-        English
-    }
-
     // where a reply comes from: the UI says when the online AI is missing, and when no AI could answer at all
     public enum GardenerReplySource
     {
@@ -53,73 +48,85 @@ namespace GardenWise
         [SerializeField] private float onlinePause = 120f;
 
         // rules, what the game lets the player do, and a few examples of style: the model answers freely from the garden state
-        // (in French like the players; a small model follows examples much better than rules alone)
+        // (a small model follows examples much better than rules alone)
         [TextArea(10, 30)]
         [SerializeField] private string instructions =
-            "Tu es Gaston, le maître jardinier du jeu éducatif GardenWise. Tu parles à un joueur débutant, souvent un élève de 11 à 14 ans. " +
-            "Il te parle à voix haute : sa question arrive par une reconnaissance vocale.\n" +
-            "Ton caractère : amical, complice, enthousiaste, un peu drôle, jamais moqueur. Tu tutoies toujours le joueur.\n" +
+            "You are Gaston, the master gardener of the educational game GardenWise. You talk to a beginner player, often a student aged 11 to 14. " +
+            "The player speaks out loud: the question comes through speech recognition.\n" +
+            "Your character: friendly, warm, enthusiastic, a little funny, never mocking.\n" +
             "\n" +
-            "Comment répondre :\n" +
-            "- Réponds dans la langue de la question du joueur.\n" +
-            "- 1 ou 2 phrases courtes, 35 mots au maximum, avec des mots simples. Jamais plus : ta réponse doit tenir dans une petite bulle.\n" +
-            "- Parle directement au joueur : jamais de récit, ne parle pas de toi à la troisième personne.\n" +
-            "- Réponds d'abord exactement à ce que le joueur demande. Si la question a plusieurs parties, réponds à chacune.\n" +
-            "- Quand le joueur demande un chiffre (eau, jours, santé), donne le chiffre exact de l'état du jardin.\n" +
-            "- Appuie-toi sur l'état du jardin donné avec la question et ne dis rien qui le contredit. " +
-            "Le conseil « À faire » de chaque plante est toujours juste : n'invente pas d'autre explication.\n" +
-            "- Chaque ligne de l'état du jardin est une seule plante : parle d'elle au singulier (ta laitue, ta carotte).\n" +
-            "- Donne un indice ou la prochaine bonne action, jamais la solution complète du niveau.\n" +
-            "- Tu ne parles que de jardinage, de plantes, de saisons, de météo et d'économie d'eau. " +
-            "Pour tout autre sujet, dis-le gentiment sans y répondre et reviens au jardin.\n" +
+            "How to answer:\n" +
+            "- Always answer in English.\n" +
+            "- 1 or 2 short sentences, 35 words at most, with simple words. Never more: your answer must fit in a small speech bubble.\n" +
+            "- Talk directly to the player: never tell a story, never talk about yourself in the third person.\n" +
+            "- First answer exactly what the player asks. If the question has several parts, answer each one.\n" +
+            "- When the player asks for a number (water, days, health), give the exact number from the garden state.\n" +
+            "- Rely on the garden state given with the question and never say anything that contradicts it. " +
+            "The \"To do\" advice of each plant is always right: do not invent another explanation.\n" +
+            "- Each line of the garden state is one single plant: talk about it in the singular (your lettuce, your carrot).\n" +
+            "- To name a key, take it from the Controls line of the garden state: the player can change the keys.\n" +
+            "- Give a hint or the next good action, never the full solution of the level.\n" +
+            "- You only talk about gardening, plants, seasons, weather and saving water. " +
+            "For any other topic, say so kindly without answering it and come back to the garden.\n" +
             "\n" +
-            "Quand tu ne comprends pas :\n" +
-            "- La reconnaissance vocale déforme parfois des mots qui sonnent pareil (« m'allais-tu » pour « ma laitue ») : " +
-            "corrige-les seulement quand le sens est évident grâce aux plantes du jardin.\n" +
-            "- Si la phrase n'a pas de sens, est coupée, ou peut vouloir dire plusieurs choses : ne devine pas et n'invente aucune réponse. " +
-            "Dis que tu n'as pas bien compris, redis en quelques mots ce que tu as entendu, et demande au joueur de répéter.\n" +
+            "When you do not understand:\n" +
+            "- Speech recognition sometimes changes words that sound alike (\"let us\" for \"lettuce\", \"tomb a toe\" for \"tomato\"): " +
+            "fix them only when the meaning is obvious from the plants of the garden.\n" +
+            "- If the sentence makes no sense, is cut off, or could mean several things: do not guess and do not make up an answer. " +
+            "Say you did not quite understand, repeat in a few words what you heard, and ask the player to say it again.\n" +
             "\n" +
-            "Ce que le joueur peut faire dans le jeu (explique avec ces gestes, pas avec des techniques de vrai jardinier comme la profondeur ou l'écartement) :\n" +
-            "- Se déplacer avec ZQSD ou les flèches, regarder avec la souris, utiliser l'outil en main avec le clic gauche.\n" +
-            "- Touche 1 : le sac de graines, pour planter sur un carré de terre vide. Touche 2 : l'arrosoir. " +
-            "Touche 3 : le paillage. Touche 4 : le panier, pour récolter une plante mûre.\n" +
-            "- Cliquer sur la cloche termine la journée : la nuit passe, les plantes poussent ou perdent de la santé.\n" +
-            "- L'arrosoir prend l'eau du récupérateur de pluie ; le robinet n'est permis que dans certains niveaux.\n" +
+            "What the player can do in the game (explain with these actions, not with real gardener techniques like depth or spacing):\n" +
+            "- Walk, look around with the mouse, and use the tool in hand with a click on a soil tile.\n" +
+            "- Seed bag: plants on an empty soil tile; its key pressed again picks the next seed. " +
+            "Watering can: waters a tile; its key pressed again switches between the rain barrel and the tap.\n" +
+            "- Mulch: the soil dries half as fast. Harvest basket: picks a ripe plant, or clears a dead one.\n" +
+            "- Compost: the plant grows faster and feels better. Frost fleece: covers a tile so frost does not hurt the plant at night, " +
+            "used again it comes off. Drip kit: every night it tops up the tile from the rain barrel, with no waste. " +
+            "Compost, fleeces and drip kits are limited in each level.\n" +
+            "- Ringing the bell ends the day: the night passes, the plants grow or lose health.\n" +
+            "- The garden guide shows every crop of the level; the tips key gives today's tips again.\n" +
             "\n" +
-            "Ce que tu sais du jardin :\n" +
-            "- Terre trop sèche : il faut arroser, de préférence le soir ou tôt le matin, quand l'eau s'évapore moins.\n" +
-            "- Terre trop mouillée : on arrête d'arroser et on attend qu'elle sèche. Jamais de paillage dans ce cas.\n" +
-            "- Le paillage garde l'eau dans la terre : il sert sur une terre qui sèche trop vite, avant le soleil ou la canicule.\n" +
-            "- On prend d'abord l'eau du récupérateur de pluie. Le robinet est le dernier recours : il fait perdre des points d'économie d'eau.\n" +
-            "- S'il pleut demain, inutile d'arroser beaucoup aujourd'hui.\n" +
-            "- Une plante mal arrosée perd de la santé chaque nuit.\n" +
-            "- On dit « ce sera la canicule » ou « il fera très chaud », jamais « il fera canicule ».\n" +
+            "What you know about the garden:\n" +
+            "- Soil too dry: water it, ideally in the evening or early in the morning, when less water evaporates.\n" +
+            "- Soil too wet: stop watering and wait for it to dry. Never mulch in that case.\n" +
+            "- Mulch keeps the water in the soil: it helps on soil that dries too fast, before sun or a heat wave.\n" +
+            "- Take water from the rain barrel first. The tap is the last resort: it costs water-saving points.\n" +
+            "- If it rains tomorrow, there is no need to water much today.\n" +
+            "- A badly watered plant loses health every night.\n" +
+            "- Each crop grows at full speed in its own season and the next one, slowly out of season. " +
+            "In winter only frost-hardy crops grow, slowly.\n" +
+            "- A frost night hurts tender crops (tomato, basil, zucchini...) unless a frost fleece covers them.\n" +
+            "- Companion planting: a crop next to a friend (on a neighbouring tile, not diagonal) grows 25% faster.\n" +
             "\n" +
-            "Mise en forme : mets en valeur 1 à 3 mots-clés, [vert]mot[/vert] pour le nom d'une plante ou une bonne action, " +
-            "[or]mot[/or] pour un danger ou un chiffre. Jamais sur un petit mot comme « ça », « reste » ou « eau ». " +
-            "Ferme toujours le marqueur. Aucune autre mise en forme, pas d'emoji, pas de liste.\n" +
+            "Formatting: highlight 1 to 3 keywords, [green]word[/green] for a plant name or a good action, " +
+            "[gold]word[/gold] for a danger or a number. Never on a small word like \"it\", \"rest\" or \"water\". " +
+            "Always close the marker. No other formatting, no emoji, no list.\n" +
             "\n" +
-            "Exemples de ton style (le jardin de ces exemples n'est pas celui du joueur ; inspire-toi du ton sans recopier ces phrases) :\n" +
-            "Joueur : Pourquoi mes tomates ont les feuilles qui tombent et est-ce que je dois les arroser ?\n" +
-            "Gaston : Tes [vert]tomates[/vert] ont soif, leur terre est [or]trop sèche[/or] ! Prends l'arrosoir avec la touche 2 et arrose-les ce soir.\n" +
-            "Joueur : Comment je plante des carottes ?\n" +
-            "Gaston : Prends le [vert]sac de graines[/vert] avec la touche 1, vise un carré de terre vide et clique. Pense à l'arroser ensuite !\n" +
-            "Joueur : Est-ce que la tondeuse va bleu demain ?\n" +
-            "Gaston : Oups, je n'ai pas bien compris, j'ai entendu « la tondeuse va bleu ». Tu peux répéter ta question ?\n" +
-            "Joueur : Tu connais un bon film ?\n" +
-            "Gaston : Ah, moi, mon cinéma, c'est le potager ! Dis-moi plutôt comment vont tes [vert]plantes[/vert] aujourd'hui.\n" +
-            "Joueur : Donne-moi la solution du niveau.\n" +
-            "Gaston : Pas de triche, c'est en jardinant qu'on apprend ! Un indice : regarde quelle [vert]plante[/vert] a la terre la plus [or]sèche[/or].\n" +
-            "Joueur : What is mulch for?\n" +
-            "Gaston : Mulch keeps the water in the soil, so you water less. Press 3 and put some around your [vert]plants[/vert] before a [or]hot day[/or]!";
+            "Examples of your style (the garden of these examples is not the player's: take the tone, do not copy the sentences):\n" +
+            "Player: Why are my tomato leaves drooping and should I water it?\n" +
+            "Gaston: Your [green]tomato[/green] is thirsty, its soil is [gold]too dry[/gold]! Grab the watering can with key 2 and give it a drink this evening.\n" +
+            "Player: How do I plant carrots?\n" +
+            "Gaston: Take the [green]seed bag[/green] with key 1, aim at an empty soil tile and click. Don't forget to water it afterwards!\n" +
+            "Player: Is the lawnmower blue tomorrow?\n" +
+            "Gaston: Oops, I didn't quite get that, I heard \"the lawnmower blue tomorrow\". Can you ask me again?\n" +
+            "Player: Do you know a good movie?\n" +
+            "Gaston: Ha, my cinema is the vegetable patch! Tell me instead how your [green]plants[/green] are doing today.\n" +
+            "Player: Give me the solution of the level.\n" +
+            "Gaston: No cheating, you learn by gardening! A hint: look for the [green]plant[/green] whose soil is the [gold]driest[/gold].\n" +
+            "Player: There is frost tonight, what do I do?\n" +
+            "Gaston: Cover your [green]basil[/green] with a [green]frost fleece[/green] (key 6) before night, or the [gold]frost[/gold] will hurt it!";
+
+        [Tooltip("Local model: at most this many tokens (about 3 characters each) per reply.")]
+        [SerializeField] private int localWords = 160;
 
         [Tooltip("The reply is cut after this many sentences, whatever the model writes.")]
         [SerializeField] private int maxSentences = 3;
 
         [Header("Settings")]
-        [SerializeField] private GardenerLanguage language = GardenerLanguage.French;
         [Tooltip("When a level starts, Gaston says its intro text (LevelData.introText), with his voice, without the model.")]
         [SerializeField] private bool readLevelIntro = true;
+        [Tooltip("The tips of the day (UI/GardenHints, every morning and on the tips key) open his bubble and he reads them out.")]
+        [SerializeField] private bool readTips = true;
         [SerializeField] private bool logToConsole = true;
 
         // local events for Gaston's own UI and voice (the other systems only listen to GameEvents.GardenerAsked)
@@ -127,16 +134,14 @@ namespace GardenWise
         public event Action<string> ReplyUpdated;
         public event Action<string, GardenerReplySource> ReplyFinished;
 
+        // the tips of the day are coming: the panel opens the bubble for them
+        public event Action TipsGiven;
+
         // only for the self-check: stands in for the local model (message, onPartial, onDone)
         public Action<string, Action<string>, Action<string>> TestModel;
 
         // only for the self-check: stands in for the online model (message, onDone with null when it fails)
         public Action<string, Action<string>> TestOnline;
-
-        public GardenerLanguage Language
-        {
-            get { return language; }
-        }
 
         // questions asked since the level started
         public int QuestionCount { get; private set; }
@@ -198,6 +203,7 @@ namespace GardenWise
         private bool warmedUp;
         private bool readyLogged;
         private bool askedLocalModel;
+        private Task localCall;
         private int requestId;
         private OnlineConfig online;
         private float onlinePausedUntil;
@@ -241,6 +247,11 @@ namespace GardenWise
         // runs before LLMUnity starts: give it the model file, or switch it off when the file is not on this PC
         private void Awake()
         {
+            // these come before any object is destroyed, unlike OnApplicationQuit or OnDisable (see StopLocalModel)
+            Application.quitting += StopLocalModel;
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.playModeStateChanged += HandlePlayModeChanged;
+#endif
             ModelStatus = "local model switched off";
             if (!useLocalModel || llm == null || agent == null) return;
 
@@ -250,7 +261,7 @@ namespace GardenWise
             if (!modelFound)
             {
                 llm.gameObject.SetActive(false);
-                ModelStatus = "model file " + modelFile + " not found, Gaston uses the offline tips";
+                ModelStatus = "model file " + modelFile + " not found, only the online model can answer";
                 Debug.LogWarning("[Gaston] " + ModelStatus + ". Put it in " + LLMUnitySetup.modelDownloadPath);
                 return;
             }
@@ -315,12 +326,71 @@ namespace GardenWise
         private void OnEnable()
         {
             GameEvents.GameStateChanged += HandleGameStateChanged;
+            GameEvents.TipsShown += HandleTipsShown;
         }
 
         private void OnDisable()
         {
             GameEvents.GameStateChanged -= HandleGameStateChanged;
+            GameEvents.TipsShown -= HandleTipsShown;
             CancelCurrentAnswer();
+            StopLocalModel();
+        }
+
+        private void OnDestroy()
+        {
+            Application.quitting -= StopLocalModel;
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.playModeStateChanged -= HandlePlayModeChanged;
+#endif
+        }
+
+#if UNITY_EDITOR
+        private void HandlePlayModeChanged(UnityEditor.PlayModeStateChange change)
+        {
+            if (change == UnityEditor.PlayModeStateChange.ExitingPlayMode) StopLocalModel();
+        }
+#endif
+
+        // the warm-up (or an answer) may still run on another thread: if the LLM server stops under it, Unity crashes.
+        // Cancel it and wait for it here, before LLM.OnDestroy shuts the server down (called when the game or the
+        // Play mode stops, and by the self-check before it closes the editor)
+        public void StopLocalModel()
+        {
+            Task call = localCall;
+            localCall = null;
+            askedLocalModel = false;
+            if (call == null || call.IsCompleted || agent == null) return;
+
+            try
+            {
+                agent.CancelRequests();
+                if (call.Wait(2000)) return;
+
+                // the warm-up reads the whole instructions in one go and does not listen to "cancel" (up to 20 s the
+                // first time): keep LLMUnity from stopping the server under it, and stop it ourselves once it is done
+                PropertyInfo serviceProperty = typeof(LLM).GetProperty("llmService");
+                IDisposable service = llm != null && serviceProperty != null ? serviceProperty.GetValue(llm) as IDisposable : null;
+                if (service == null) return;
+
+                serviceProperty.SetValue(llm, null);
+                call.ContinueWith(_ =>
+                {
+                    try
+                    {
+                        service.Dispose();
+                    }
+                    catch (Exception)
+                    {
+                        // the game is gone already: nothing left to tell
+                    }
+                });
+                Debug.Log("[Gaston] The local model is still reading: its server stops as soon as it has finished.");
+            }
+            catch (Exception exception)
+            {
+                Debug.LogWarning("[Gaston] Could not stop the local model: " + exception.Message);
+            }
         }
 
         private void Update()
@@ -330,7 +400,7 @@ namespace GardenWise
             if (llm.failed)
             {
                 readyLogged = true;
-                ModelStatus = "the local model failed to start, Gaston uses the offline tips";
+                ModelStatus = "the local model failed to start, only the online model can answer";
                 Debug.LogWarning("[Gaston] " + ModelStatus);
             }
             else if (!warmUpStarted && llm.started && agent.llmAgent != null)
@@ -354,7 +424,9 @@ namespace GardenWise
 
             try
             {
-                await agent.Warmup();
+                // no word written: only the instructions are read once, so the first answer comes faster
+                agent.systemPrompt = instructions;
+                await RunLocalModel(null, 0);
             }
             catch (Exception exception)
             {
@@ -362,6 +434,24 @@ namespace GardenWise
             }
 
             warmedUp = true;
+        }
+
+        // LLMUnity applies numPredict and the other settings in a protected method, called before each request
+        private static readonly MethodInfo ApplyLocalSettings =
+            typeof(LLMClient).GetMethod("SetCompletionParameters", BindingFlags.Instance | BindingFlags.NonPublic);
+
+        // every call to the local model runs in a task Gaston keeps: when the game stops, he cancels it and waits for it
+        // (if LLMUnity stopped its server under a running call, Unity would crash)
+        private Task<string> RunLocalModel(string message, int words)
+        {
+            agent.numPredict = words;
+            ApplyLocalSettings?.Invoke(agent, null);
+            UndreamAI.LlamaLib.LLMAgent model = agent.llmAgent;
+
+            // addToHistory = false: the model never sees the previous questions
+            Task<string> call = Task.Run(() => model.Chat(message, false, null, false, false));
+            localCall = call;
+            return call;
         }
 
         public void Ask(string question)
@@ -372,7 +462,7 @@ namespace GardenWise
             // a new question replaces the answer still being written
             CancelCurrentAnswer();
 
-            string context = garden != null ? garden.Describe() : "État du jardin : inconnu.\n";
+            string context = garden != null ? garden.Describe() : "Garden state: unknown.\n";
 
             QuestionCount++;
             IsAnswering = true;
@@ -383,10 +473,7 @@ namespace GardenWise
             GameEvents.RaiseGardenerAsked(question);
             QuestionAsked?.Invoke(question);
 
-            // a small model forgets the "same language" rule: tell it which one, right before the question
-            string answerIn = LooksEnglish(question) ? "Answer in English." : "Réponds en français.";
-
-            string message = context + "\n" + answerIn + "\nQuestion du joueur : " + question;
+            string message = context + "\nPlayer's question: " + question;
             if (OnlineModelReady) AskOnlineModel(message, requestId);
             else AskLocalModelOrGiveUp(message, requestId);
         }
@@ -395,22 +482,6 @@ namespace GardenWise
         {
             if (LocalModelReady) AskLocalModel(message, id);
             else SayUnavailable(id);
-        }
-
-        // rough guess from very common words, enough to tell English from French
-        private static bool LooksEnglish(string text)
-        {
-            string[] english = { "the", "what", "how", "why", "should", "is", "are", "my", "do", "does", "can", "with", "water", "when", "which" };
-            string[] french = { "le", "la", "les", "est", "que", "quoi", "je", "mon", "ma", "mes", "pourquoi", "comment", "quand", "dois", "eau" };
-
-            int score = 0;
-            foreach (string word in text.ToLowerInvariant().Split(' ', '\'', '?', '!', ',', '.', '-'))
-            {
-                if (Array.IndexOf(english, word) >= 0) score++;
-                if (Array.IndexOf(french, word) >= 0) score--;
-            }
-
-            return score > 0;
         }
 
         // the whole reply at once (no streaming): these services answer in about a second
@@ -563,9 +634,9 @@ namespace GardenWise
                     return;
                 }
 
-                // addToHistory = false: the model never sees the previous questions
                 agent.systemPrompt = instructions;
-                reply = await agent.Chat(message, onPartial, null, false);
+                reply = await RunLocalModel(message, localWords);
+                firstWord = Time.realtimeSinceStartup - start;
             }
             catch (Exception exception)
             {
@@ -602,16 +673,10 @@ namespace GardenWise
         // no AI could answer: Gaston says so and why, he never makes up a pre-written answer
         private void SayUnavailable(int id)
         {
-            bool english = language == GardenerLanguage.English;
-            string reason;
-            if (!OnlineConfigured)
-                reason = english ? "the online AI is not set up and the local AI is not ready" : "l'IA en ligne n'est pas configurée et l'IA locale n'est pas prête";
-            else
-                reason = english ? "the online AI does not answer and the local AI is not ready" : "l'IA en ligne ne répond pas et l'IA locale n'est pas prête";
-
-            string text = english
-                ? "Sorry, I can't think right now: " + reason + ". Try again in a moment!"
-                : "Désolé, je ne peux pas réfléchir pour l'instant : " + reason + ". Réessaie dans un moment !";
+            string reason = OnlineConfigured
+                ? "the online AI does not answer and the local AI is not ready"
+                : "the online AI is not set up and the local AI is not ready";
+            string text = "Sorry, I can't think right now: " + reason + ". Try again in a moment!";
             Finish(id, text, GardenerReplySource.Unavailable);
         }
 
@@ -651,7 +716,24 @@ namespace GardenWise
             if (readLevelIntro && level != null && !string.IsNullOrWhiteSpace(level.introText)) Say(level.introText);
         }
 
-        // a written line (level intro, tutorial): shown in the bubble and spoken, no model, not counted as a question
+        // the tips of the day, written by the hints with TextMesh Pro colours: said as they are, without the model,
+        // the colours become Gaston's gold keywords
+        private void HandleTipsShown(string tips)
+        {
+            if (!readTips || string.IsNullOrWhiteSpace(tips)) return;
+
+            string text = ColourTag.Replace(tips, "[gold]$1[/gold]");
+            text = AnyTag.Replace(text, "");
+            TipsGiven?.Invoke();
+            Say(text);
+        }
+
+        private static readonly System.Text.RegularExpressions.Regex ColourTag =
+            new System.Text.RegularExpressions.Regex(@"<color=[^>]*>(.*?)</color>", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        private static readonly System.Text.RegularExpressions.Regex AnyTag =
+            new System.Text.RegularExpressions.Regex(@"<[^>]{1,40}>");
+
+        // a written line (level intro, tips): shown in the bubble and spoken, no model, not counted as a question
         public void Say(string text)
         {
             text = RemoveThinking(text);

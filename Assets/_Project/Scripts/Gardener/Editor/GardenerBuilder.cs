@@ -180,7 +180,7 @@ namespace GardenWise
             Image alertIcon = AddSprite(AddRect("Icon", alert, 0f, 0f, 30f, 30f), UiFolder + "/icon_alert.png");
             alertIcon.color = GardenerPanel.Gold;
             Fixed(alertIcon.gameObject, 30f, 30f);
-            TextMeshProUGUI alertText = AddText(AddRect("AlertText", alert, 0f, 0f, 0f, 0f), "IA distante non configurée : réponses préécrites", 24f, GardenerPanel.Gold, TextAlignmentOptions.MidlineLeft, SemiBold);
+            TextMeshProUGUI alertText = AddText(AddRect("AlertText", alert, 0f, 0f, 0f, 0f), "Online AI not set up: local AI", 24f, GardenerPanel.Gold, TextAlignmentOptions.MidlineLeft, SemiBold);
             alertText.textWrappingMode = TextWrappingModes.Normal;
 
             AddText(AddRect("NameText", inner, 0f, 0f, 0f, 0f), "Gaston", 26f, GardenerPanel.Cream, TextAlignmentOptions.TopLeft, SemiBold);
@@ -217,7 +217,7 @@ namespace GardenWise
             tailFill.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
             tailLine.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
 
-            // "Appuie sur [Échap] pour fermer", on a dark strip so it reads on the sky and on the grass
+            // "Press [Esc] to close", on a dark strip so it reads on the sky and on the grass
             RectTransform closeHint = AddRect("CloseHint", column, 0f, 0f, 0f, 0f);
             AddFrame(closeHint, new Color(0f, 0f, 0f, 0.45f), "round_fill", 1f);
             HorizontalLayoutGroup hintLayout = closeHint.gameObject.AddComponent<HorizontalLayoutGroup>();
@@ -228,9 +228,9 @@ namespace GardenWise
             hintLayout.childForceExpandWidth = hintLayout.childForceExpandHeight = false;
             ContentSizeFitter hintFitter = closeHint.gameObject.AddComponent<ContentSizeFitter>();
             hintFitter.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
-            AddText(AddRect("Before", closeHint, 0f, 0f, 0f, 0f), "Appuie sur", 22f, Color.white, TextAlignmentOptions.MidlineLeft, SemiBold);
-            TMP_Text closeKeyText = AddKey(closeHint, "CloseKey", "Échap").text;
-            AddText(AddRect("After", closeHint, 0f, 0f, 0f, 0f), "pour fermer", 22f, Color.white, TextAlignmentOptions.MidlineLeft, SemiBold);
+            AddText(AddRect("Before", closeHint, 0f, 0f, 0f, 0f), "Press", 22f, Color.white, TextAlignmentOptions.MidlineLeft, SemiBold);
+            TMP_Text closeKeyText = AddKey(closeHint, "CloseKey", "Esc").text;
+            AddText(AddRect("After", closeHint, 0f, 0f, 0f, 0f), "to close", 22f, Color.white, TextAlignmentOptions.MidlineLeft, SemiBold);
 
             GardenerPanel panel = root.gameObject.AddComponent<GardenerPanel>();
             SetReference(panel, "dialogue", dialogue);

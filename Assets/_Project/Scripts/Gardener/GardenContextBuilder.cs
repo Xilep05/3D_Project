@@ -18,7 +18,7 @@ namespace GardenWise
         [SerializeField] private bool useTestGarden;
         [SerializeField] private GardenSnapshot testGarden = new GardenSnapshot
         {
-            levelName = "Premières pousses",
+            levelName = "First Sprouts",
             season = Season.Spring,
             day = 2,
             numberOfDays = 8,
@@ -30,17 +30,17 @@ namespace GardenWise
             {
                 new PlantSnapshot
                 {
-                    cropName = "Radis", stage = GrowthStage.Sprout, health = 3, maxHealth = 3,
+                    cropName = "Radish", stage = GrowthStage.Sprout, health = 3, maxHealth = 3,
                     moisture = 55f, idealMoistureMin = 40f, idealMoistureMax = 70f
                 },
                 new PlantSnapshot
                 {
-                    cropName = "Laitue", stage = GrowthStage.Young, health = 2, maxHealth = 3,
+                    cropName = "Lettuce", stage = GrowthStage.Young, health = 2, maxHealth = 3,
                     moisture = 22f, idealMoistureMin = 50f, idealMoistureMax = 80f
                 },
                 new PlantSnapshot
                 {
-                    cropName = "Carotte", stage = GrowthStage.Seed, health = 3, maxHealth = 3,
+                    cropName = "Carrot", stage = GrowthStage.Seed, health = 3, maxHealth = 3,
                     moisture = 90f, idealMoistureMin = 40f, idealMoistureMax = 65f, mulched = true
                 }
             }
@@ -107,7 +107,13 @@ namespace GardenWise
                     moisture = tile.Moisture,
                     idealMoistureMin = plant.Data.idealMoistureMin,
                     idealMoistureMax = plant.Data.idealMoistureMax,
-                    mulched = tile.HasMulch
+                    mulched = tile.HasMulch,
+                    composted = tile.HasCompost,
+                    fleece = tile.HasFleece,
+                    drip = tile.HasDrip,
+                    frostTender = !plant.Data.frostHardy,
+                    growthRate = SeasonRules.GrowthRate(plant.Data, snapshot.season),
+                    companionNear = garden.HasCompanionNear(tile)
                 });
             }
 
@@ -138,90 +144,122 @@ namespace GardenWise
         [Header("Plants")]
         public List<PlantSnapshot> plants = new List<PlantSnapshot>();
 
-        // in French like the instructions, and with the conclusion already drawn for each plant
-        // ("too dry, needs water"): a small model is bad at comparing numbers by itself
+        // with the conclusion already drawn for each plant ("too dry, water it"): a small model is bad at comparing numbers by itself
         public string Describe()
         {
             StringBuilder text = new StringBuilder();
-            text.AppendLine("État du jardin :");
+            text.AppendLine("Garden state:");
 
             if (!string.IsNullOrEmpty(levelName))
             {
                 int daysLeft = Mathf.Max(numberOfDays - day, 0);
-                text.AppendLine("Niveau « " + levelName + " », " + Name(season) + ", jour " + day + " sur " + numberOfDays +
-                                " (il reste " + daysLeft + (daysLeft > 1 ? " jours" : " jour") + " après aujourd'hui).");
+                text.AppendLine("Level \"" + levelName + "\", " + SeasonRules.GetLabel(season).ToLowerInvariant() + ", day " + day + " of " + numberOfDays +
+                                " (" + daysLeft + (daysLeft == 1 ? " day" : " days") + " left after today).");
             }
 
             if (weatherKnown)
             {
-                text.AppendLine("Météo : aujourd'hui " + Today(weatherToday) + ". Demain " + Tomorrow(weatherTomorrow) + ".");
+                text.AppendLine("Weather: today " + Today(weatherToday) + ". Tomorrow " + Tomorrow(weatherTomorrow) + ".");
             }
 
             if (waterKnown)
             {
-                text.AppendLine("Eau : " + Mathf.RoundToInt(barrelLitres) + " L dans le récupérateur de pluie. " +
-                                (tapAllowed ? "Robinet autorisé, à garder en dernier recours." : "Robinet interdit dans ce niveau."));
+                text.AppendLine("Water: " + Mathf.RoundToInt(barrelLitres) + " L in the rain barrel. " +
+                                (tapAllowed ? "Tap allowed, keep it as a last resort." : "No tap in this level."));
             }
+
+            text.AppendLine("Controls (the player's keys): " + Controls() + ".");
 
             if (plants == null || plants.Count == 0)
             {
-                text.AppendLine("Plantes : aucune plante pour l'instant.");
+                text.AppendLine("Plants: no plant yet.");
                 return text.ToString();
             }
 
-            text.AppendLine("Plantes (une ligne par plante du jardin) :");
+            text.AppendLine("Plants (one line per plant of the garden):");
             foreach (PlantSnapshot plant in plants)
             {
-                string ideal = " (" + Mathf.RoundToInt(plant.moisture) + ", idéal " + Mathf.RoundToInt(plant.idealMoistureMin) +
-                               " à " + Mathf.RoundToInt(plant.idealMoistureMax) + ")";
+                string ideal = " (" + Mathf.RoundToInt(plant.moisture) + ", ideal " + Mathf.RoundToInt(plant.idealMoistureMin) +
+                               " to " + Mathf.RoundToInt(plant.idealMoistureMax) + ")";
 
-                // no "il" or "elle" here: the model would copy the gender, and a radish is not a "elle"
                 if (plant.stage == GrowthStage.Dead)
                 {
-                    text.AppendLine("- " + plant.cropName + " : plante morte. À faire : rien, on ne peut plus la sauver.");
+                    text.AppendLine("- " + plant.cropName + ": dead plant. To do: clear it with the harvest basket to free the tile.");
                     continue;
                 }
 
                 if (plant.stage == GrowthStage.Ready)
                 {
-                    text.AppendLine("- " + plant.cropName + " : plante mûre, santé " + plant.health + "/" + plant.maxHealth + ". À faire : récolter maintenant.");
+                    text.AppendLine("- " + plant.cropName + ": ripe, health " + plant.health + "/" + plant.maxHealth + ". To do: harvest it now.");
                     continue;
                 }
 
                 string soil;
-                string toDo;
-                if (plant.moisture < plant.idealMoistureMin)
+                List<string> toDo = new List<string>();
+                if (plant.moisture < plant.idealMoistureMin && !plant.drip)
                 {
-                    soil = "terre trop sèche" + ideal;
-                    toDo = "l'arroser";
+                    soil = "soil too dry" + ideal;
+                    toDo.Add("water it");
                 }
                 else if (plant.moisture > plant.idealMoistureMax)
                 {
-                    soil = "terre trop mouillée" + ideal;
-                    toDo = "ne plus l'arroser et attendre que la terre sèche";
+                    soil = "soil too wet" + ideal;
+                    toDo.Add("stop watering it and wait for the soil to dry");
                 }
                 else
                 {
-                    soil = "terre bien humide" + ideal;
-                    toDo = "rien, tout va bien";
+                    soil = plant.moisture < plant.idealMoistureMin ? "soil a little dry, the drip line tops it up tonight" + ideal : "soil nicely moist" + ideal;
                 }
 
-                text.AppendLine("- " + plant.cropName + " : " + Name(plant.stage) + ", santé " + plant.health + "/" + plant.maxHealth +
-                                ", " + soil + (plant.mulched ? ", déjà paillée" : "") + ". À faire : " + toDo + ".");
+                bool frostTonight = weatherToday == WeatherType.Frost;
+                bool frostTomorrow = weatherTomorrow == WeatherType.Frost;
+                if (plant.frostTender && !plant.fleece && frostTonight) toDo.Add("cover it with a frost fleece before night");
+                else if (plant.frostTender && !plant.fleece && frostTomorrow) toDo.Add("keep a frost fleece ready for tomorrow");
+
+                List<string> extras = new List<string>();
+                if (plant.mulched) extras.Add("mulched");
+                if (plant.composted) extras.Add("composted");
+                if (plant.fleece) extras.Add("under a frost fleece");
+                if (plant.drip) extras.Add("drip line");
+                if (plant.companionNear) extras.Add("a friend crop next to it (grows 25% faster)");
+                if (plant.growthRate <= 0f) extras.Add("does not grow in this season");
+                else if (plant.growthRate < 1f) extras.Add("out of season, grows slowly");
+                extras.Add(plant.frostTender ? "tender to frost" : "frost-hardy");
+
+                text.AppendLine("- " + plant.cropName + ": " + Name(plant.stage) + ", health " + plant.health + "/" + plant.maxHealth +
+                                ", " + soil + ", " + string.Join(", ", extras) + ". To do: " +
+                                (toDo.Count > 0 ? string.Join(", and ", toDo) : "nothing, all is well") + ".");
             }
 
             return text.ToString();
         }
 
-        // whole clauses, ready to be reused by the model ("il fera canicule" is not French)
+        // the keys the player really has (they can be changed in the options)
+        private static string Controls()
+        {
+            return "walk " + KeyBindings.GetMoveKeys() +
+                   ", use the tool " + KeyBindings.GetKeyName(GameAction.UseTool) +
+                   ", seed bag " + KeyBindings.GetToolKey(GardenTool.SeedBag) +
+                   ", watering can " + KeyBindings.GetToolKey(GardenTool.WateringCan) +
+                   ", mulch " + KeyBindings.GetToolKey(GardenTool.Mulch) +
+                   ", harvest basket " + KeyBindings.GetToolKey(GardenTool.HarvestBasket) +
+                   ", compost " + KeyBindings.GetToolKey(GardenTool.Compost) +
+                   ", frost fleece " + KeyBindings.GetToolKey(GardenTool.FrostFleece) +
+                   ", drip kit " + KeyBindings.GetToolKey(GardenTool.DripKit) +
+                   ", garden guide " + KeyBindings.GetKeyName(GameAction.GardenGuide) +
+                   ", today's tips " + KeyBindings.GetKeyName(GameAction.Tips) +
+                   ", end the day: ring the bell";
+        }
+
+        // whole clauses, ready to be reused by the model
         private static string Today(WeatherType value)
         {
             switch (value)
             {
-                case WeatherType.Rainy: return "il pleut";
-                case WeatherType.HeatWave: return "c'est la canicule";
-                case WeatherType.Frost: return "il gèle";
-                default: return "il y a du soleil";
+                case WeatherType.Rainy: return "it rains (the rain waters the garden tonight and fills the barrel)";
+                case WeatherType.HeatWave: return "there is a heat wave (the soil dries very fast)";
+                case WeatherType.Frost: return "frost tonight (tender crops without a fleece get hurt)";
+                default: return "it is sunny";
             }
         }
 
@@ -230,21 +268,10 @@ namespace GardenWise
         {
             switch (value)
             {
-                case WeatherType.Rainy: return "il pleuvra (la pluie arrosera toute seule et remplira le récupérateur)";
-                case WeatherType.HeatWave: return "ce sera la canicule (la terre séchera très vite)";
-                case WeatherType.Frost: return "il gèlera (il fera très froid)";
-                default: return "il y aura du soleil";
-            }
-        }
-
-        private static string Name(Season value)
-        {
-            switch (value)
-            {
-                case Season.Spring: return "printemps";
-                case Season.Summer: return "été";
-                case Season.Autumn: return "automne";
-                default: return "hiver";
+                case WeatherType.Rainy: return "it will rain (the rain will water the garden and fill the barrel)";
+                case WeatherType.HeatWave: return "there will be a heat wave (the soil will dry very fast)";
+                case WeatherType.Frost: return "there will be frost (very cold night)";
+                default: return "it will be sunny";
             }
         }
 
@@ -252,10 +279,10 @@ namespace GardenWise
         {
             switch (value)
             {
-                case GrowthStage.Seed: return "graine";
-                case GrowthStage.Sprout: return "jeune pousse";
-                case GrowthStage.Young: return "jeune plant";
-                default: return "plant adulte";
+                case GrowthStage.Seed: return "seed";
+                case GrowthStage.Sprout: return "sprout";
+                case GrowthStage.Young: return "young plant";
+                default: return "grown plant";
             }
         }
     }
@@ -271,5 +298,12 @@ namespace GardenWise
         [Range(0, 100)] public float idealMoistureMin = 40f;
         [Range(0, 100)] public float idealMoistureMax = 70f;
         public bool mulched;
+        public bool composted;
+        public bool fleece;
+        public bool drip;
+        public bool frostTender;
+        [Tooltip("1 = full speed (its season), 0.5 = out of season, 0 = does not grow (winter)")]
+        public float growthRate = 1f;
+        public bool companionNear;
     }
 }

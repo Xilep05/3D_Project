@@ -34,7 +34,7 @@ namespace GardenWise
         [SerializeField] private float charactersPerSecond = 45f;
         [Tooltip("{talk} becomes the name of the talk key.")]
         [TextArea]
-        [SerializeField] private string idleText = "Bonjour ! Maintiens [or]{talk}[/or] et pose-moi ta question sur ton jardin.";
+        [SerializeField] private string idleText = "Hi there! Hold [gold]{talk}[/gold] and ask me anything about your garden.";
 
         [Header("Thinking: hopping fruits and vegetables")]
         [SerializeField] private GameObject waitingGroup;
@@ -48,7 +48,7 @@ namespace GardenWise
         [SerializeField] private GameObject alertGroup;
         [SerializeField] private TMP_Text alertText;
 
-        [Header("Keyword colours: [vert]word[/vert] and [or]word[/or]")]
+        [Header("Keyword colours: [green]word[/green] and [gold]word[/gold]")]
         [SerializeField] private Color keywordGreen = new Color32(0x9B, 0xE0, 0x7A, 0xFF);
         [SerializeField] private Color keywordGold = new Color32(0xFF, 0xCC, 0x33, 0xFF);
 
@@ -124,6 +124,7 @@ namespace GardenWise
             dialogue.QuestionAsked += HandleQuestionAsked;
             dialogue.ReplyUpdated += HandleReplyUpdated;
             dialogue.ReplyFinished += HandleReplyFinished;
+            dialogue.TipsGiven += Open;
             GameEvents.GameStateChanged += HandleGameStateChanged;
             ShowIfPlaying(GameManager.Instance != null ? GameManager.Instance.State : GameState.Playing);
         }
@@ -133,6 +134,7 @@ namespace GardenWise
             dialogue.QuestionAsked -= HandleQuestionAsked;
             dialogue.ReplyUpdated -= HandleReplyUpdated;
             dialogue.ReplyFinished -= HandleReplyFinished;
+            dialogue.TipsGiven -= Open;
             GameEvents.GameStateChanged -= HandleGameStateChanged;
         }
 
@@ -246,9 +248,9 @@ namespace GardenWise
         {
             switch (key)
             {
-                case KeyCode.Escape: return "Échap";
-                case KeyCode.Return: return "Entrée";
-                case KeyCode.Space: return "Espace";
+                case KeyCode.Escape: return "Esc";
+                case KeyCode.Return: return "Enter";
+                case KeyCode.Space: return "Space";
                 case KeyCode.Tab: return "Tab";
                 default: return key.ToString().Replace("Alpha", "");
             }
@@ -283,16 +285,11 @@ namespace GardenWise
         // the player must know when the online AI is not used (the local AI is slower and simpler), and when no AI answered
         private void ShowAlert(GardenerReplySource source)
         {
-            bool english = IsEnglish();
-            bool configured = dialogue.OnlineConfigured;
             string text = null;
-
             if (source == GardenerReplySource.Unavailable)
-                text = english ? "No AI available" : "Aucune IA disponible";
+                text = "No AI available";
             else if (source == GardenerReplySource.LocalModel)
-                text = configured
-                    ? (english ? "Online AI unavailable: local AI" : "IA distante indisponible : IA locale")
-                    : (english ? "Online AI not set up: local AI" : "IA distante non configurée : IA locale");
+                text = dialogue.OnlineConfigured ? "Online AI unavailable: local AI" : "Online AI not set up: local AI";
 
             alertGroup.SetActive(text != null);
             if (text != null) alertText.text = text;
@@ -404,11 +401,6 @@ namespace GardenWise
             }
         }
 
-        private bool IsEnglish()
-        {
-            return dialogue.Language == GardenerLanguage.English;
-        }
-
         // ------------------------------------------------------------------ microphone
 
         // for the microphone button: one click to talk, one click when finished
@@ -446,16 +438,16 @@ namespace GardenWise
             {
                 Open();
                 alertGroup.SetActive(false);
-                string key = "[or]" + KeyName(talkKey) + "[/or]";
+                string key = "[gold]" + KeyName(talkKey) + "[/gold]";
                 SetReply(talkKeyHeld
-                    ? (IsEnglish() ? "I'm listening… release " + key + " when you're done." : "Je t'écoute… relâche " + key + " quand tu as fini.")
-                    : (IsEnglish() ? "I'm listening… click the microphone when you're done." : "Je t'écoute… reclique sur le micro quand tu as fini."), false);
+                    ? "I'm listening… release " + key + " when you're done."
+                    : "I'm listening… click the microphone when you're done.", false);
                 SkipTypewriter();
                 showingVoiceText = true;
             }
             else if (shownVoiceState == GardenerVoice.VoiceState.Transcribing)
             {
-                SetReply(IsEnglish() ? "Let me write that down…" : "Je note ce que tu as dit…", false);
+                SetReply("Let me write that down…", false);
                 SkipTypewriter();
                 showingVoiceText = true;
             }
@@ -471,29 +463,39 @@ namespace GardenWise
 
 
     // turns the model's text into safe TextMesh Pro text
-    // only [vert]...[/vert] and [or]...[/or] become colours, everything else is shown exactly as written:
-    // no HTML and no TextMesh Pro tag coming from the model is ever interpreted
+    // only [green]...[/green] and [gold]...[/gold] become colours, everything else is shown exactly as written:
+    // no HTML and no TextMesh Pro tag coming from the model is ever interpreted.
+    // The French markers of the first version ([vert], [or]) still work
     public static class GardenerMarkup
     {
-        private const string GreenOpen = "[vert]";
-        private const string GreenClose = "[/vert]";
-        private const string GoldOpen = "[or]";
-        private const string GoldClose = "[/or]";
+        private const string GreenOpen = "[green]";
+        private const string GreenClose = "[/green]";
+        private const string GoldOpen = "[gold]";
+        private const string GoldClose = "[/gold]";
 
         private static readonly string[] Markers = { GreenOpen, GreenClose, GoldOpen, GoldClose };
-        private static readonly Regex MarkerPattern = new Regex(@"\[/?(vert|or)\]|\*\*", RegexOptions.IgnoreCase);
+        private static readonly Regex MarkerPattern = new Regex(@"\[/?(green|gold)\]|\*\*", RegexOptions.IgnoreCase);
+        private static readonly Regex OldGreen = new Regex(@"\[(/?)vert\]", RegexOptions.IgnoreCase);
+        private static readonly Regex OldGold = new Regex(@"\[(/?)or\]", RegexOptions.IgnoreCase);
 
         // markers left alone in the text, the ** some models add around words, and the only tag that could end a <noparse> block
-        private static readonly Regex Leftovers = new Regex(@"\[/?(vert|or)\]|\*\*|</noparse>", RegexOptions.IgnoreCase);
+        private static readonly Regex Leftovers = new Regex(@"\[/?(green|gold)\]|\*\*|</noparse>", RegexOptions.IgnoreCase);
 
-        // a model sometimes forgets the "]" of an opening marker: "[orlaitue[/or]"
-        private static readonly Regex BrokenOpening = new Regex(@"\[(vert|or)([^\[\]]{1,40})\[/\1\]", RegexOptions.IgnoreCase);
+        // a model sometimes forgets the "]" of an opening marker: "[goldlettuce[/gold]"
+        private static readonly Regex BrokenOpening = new Regex(@"\[(green|gold)([^\[\]]{1,40})\[/\1\]", RegexOptions.IgnoreCase);
+
+        private static string Normalise(string raw)
+        {
+            raw = OldGreen.Replace(raw, "[$1green]");
+            raw = OldGold.Replace(raw, "[$1gold]");
+            return BrokenOpening.Replace(raw, "[$1]$2[/$1]");
+        }
 
         // streaming = the text is still being written: a marker not closed yet already colours what follows
         public static string ToRichText(string raw, Color green, Color gold, bool streaming)
         {
             if (string.IsNullOrEmpty(raw)) return "";
-            raw = BrokenOpening.Replace(raw, "[$1]$2[/$1]");
+            raw = Normalise(raw);
             if (streaming) raw = HideUnfinishedMarker(raw);
 
             StringBuilder result = new StringBuilder();
@@ -541,7 +543,7 @@ namespace GardenWise
         public static string ToPlainText(string raw, bool streaming)
         {
             if (string.IsNullOrEmpty(raw)) return "";
-            raw = BrokenOpening.Replace(raw, "[$1]$2[/$1]");
+            raw = Normalise(raw);
             if (streaming) raw = HideUnfinishedMarker(raw);
             return MarkerPattern.Replace(raw, "");
         }
@@ -578,7 +580,7 @@ namespace GardenWise
             return cleaned;
         }
 
-        // while streaming, the end of the text can be half a marker ("[ve"): wait for the rest before showing it
+        // while streaming, the end of the text can be half a marker ("[gre"): wait for the rest before showing it
         private static string HideUnfinishedMarker(string raw)
         {
             int bracket = raw.LastIndexOf('[');
