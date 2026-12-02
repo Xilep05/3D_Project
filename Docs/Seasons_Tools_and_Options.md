@@ -75,6 +75,7 @@ The tiles now use `Prefabs/Plants/Plant.prefab` (Plant + Margaux's `PlantVisual`
 
 - **Esc:** pause menu (Resume, Garden guide, Options, Restart level, Main menu).
 - **Options** (also on the main menu): mouse sensitivity, invert look, field of view, morning tips on / off, quality, shadows, post-processing, fullscreen, volume. Saved with PlayerPrefs (`UI/GameSettings.cs`). On the Quest, post-processing stays off.
+- **Change keys** (button in Options opened from the main menu only, not during a level, not on the Quest): click an action, then press its new key or mouse button, Esc cancels. Walk, use the tool, garden guide, tips and the 7 tools can be changed; a key already in use swaps with the old one. Esc, the mouse look, the wheel, the arrows and the keypad 1-7 stay fixed. Saved with PlayerPrefs (`UI/KeyBindings.cs`, screen in `UI/ControlsMenu.cs`); `DesktopInput`, the hotbar, the guide and the morning tips read the keys from there. Gaston's keys (T, V, G) are not in it yet.
 - The menus are built in code (`UI/UIFactory.cs`) with the colours of the team UI, so nobody has to edit a prefab by hand.
 
 ## For the other owners

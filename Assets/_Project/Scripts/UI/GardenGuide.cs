@@ -208,10 +208,13 @@ namespace GardenWise
                 Image row = UIFactory.CreatePanel(tool.ToString(), toolsPage, UIFactory.Card);
                 UIFactory.SetHeight(row, 78f);
 
-                TextMeshProUGUI key = UIFactory.CreateText("Key", row.transform, (i + 1).ToString(), 40f, TextAlignmentOptions.Center);
+                TextMeshProUGUI key = UIFactory.CreateText("Key", row.transform, KeyBindings.GetToolKey(tool), 40f, TextAlignmentOptions.Center);
                 UIFactory.Place(key.rectTransform, new Vector2(0f, 0.5f), new Vector2(10f, 0f), new Vector2(70f, 70f));
                 key.color = UIFactory.Gold;
                 key.fontStyle = FontStyles.Bold;
+                key.enableAutoSizing = true;
+                key.fontSizeMax = 40f;
+                key.fontSizeMin = 14f;
 
                 string name = toolBelt != null ? toolBelt.GetLabel(tool) : ToolBelt.GetShortName(tool);
                 TextMeshProUGUI label = UIFactory.CreateText("Text", row.transform, "<b>" + name + "</b>   <alpha=#CC>" + ToolBelt.GetDescription(tool), 26f, TextAlignmentOptions.MidlineLeft);
@@ -221,8 +224,9 @@ namespace GardenWise
             }
 
             TextMeshProUGUI controls = UIFactory.CreateText("Controls", toolsPage,
-                "<alpha=#99>ZQSD / WASD: walk   Mouse: look   Left click: use the tool or ring the bell   Wheel: change tool   " +
-                "Esc: pause   Tab: this guide   H: today's tips", 22f, TextAlignmentOptions.Center);
+                "<alpha=#99>" + KeyBindings.GetMoveKeys() + ": walk   Mouse: look   " + KeyBindings.GetKeyName(GameAction.UseTool) +
+                ": use the tool or ring the bell   Wheel: change tool   Esc: pause   " + KeyBindings.GetKeyName(GameAction.GardenGuide) +
+                ": this guide   " + KeyBindings.GetKeyName(GameAction.Tips) + ": today's tips", 22f, TextAlignmentOptions.Center);
             UIFactory.SetHeight(controls, 60f);
         }
     }

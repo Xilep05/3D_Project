@@ -12,6 +12,7 @@ namespace GardenWise
 
         private Image[] slots;
         private TextMeshProUGUI[] counts;
+        private TextMeshProUGUI[] keys;
         private TextMeshProUGUI detail;
 
         private void Awake()
@@ -23,12 +24,23 @@ namespace GardenWise
         private void OnEnable()
         {
             if (toolBelt != null) toolBelt.Changed += Refresh;
+            RefreshKeys();
             Refresh(toolBelt);
         }
 
         private void OnDisable()
         {
             if (toolBelt != null) toolBelt.Changed -= Refresh;
+        }
+
+        // the keys are chosen on the main menu, the HUD shows them each time a level starts
+        private void RefreshKeys()
+        {
+            if (keys == null) return;
+            for (int i = 0; i < keys.Length; i++)
+            {
+                keys[i].text = KeyBindings.GetToolKey((GardenTool)i);
+            }
         }
 
         private void Build()
@@ -42,6 +54,7 @@ namespace GardenWise
 
             slots = new Image[count];
             counts = new TextMeshProUGUI[count];
+            keys = new TextMeshProUGUI[count];
             for (int i = 0; i < count; i++)
             {
                 GardenTool tool = (GardenTool)i;
@@ -55,6 +68,10 @@ namespace GardenWise
                 key.rectTransform.offsetMin = new Vector2(8f, 0f);
                 key.rectTransform.offsetMax = new Vector2(0f, -4f);
                 key.color = new Color(1f, 1f, 1f, 0.6f);
+                key.enableAutoSizing = true;
+                key.fontSizeMax = 22f;
+                key.fontSizeMin = 12f;
+                keys[i] = key;
 
                 TextMeshProUGUI name = UIFactory.CreateText("Name", slot.transform, ToolBelt.GetShortName(tool), 22f, TextAlignmentOptions.Center);
                 UIFactory.Stretch(name.rectTransform);
