@@ -48,5 +48,5 @@ Menu **GardenWise > VR > Simulate VR in Play Mode** (ticked), open Main and pres
 
 ## Next steps
 
-- Rendering on the Quest: when the project targets Android, the URP setup (GardenWise > Build Main Scene) turns off SSAO, HDR and post-processing and shortens the shadows; switching back to macOS and rebuilding the scene brings the full look back.
+- Rendering on the Quest: when the project targets Android, the URP setup (GardenWise > Build Main Scene) turns off SSAO, HDR and post-processing, shortens the shadows and turns on the renderer's Tile-Only Mode; switching back to macOS and rebuilding the scene brings the full look back.
 - Grabbing the watering can and the seed bag (XR Grab Interactable), quick-question menu for Gaston.
