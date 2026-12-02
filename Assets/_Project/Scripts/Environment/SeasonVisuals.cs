@@ -4,7 +4,7 @@ using UnityEngine;
 namespace GardenWise
 {
     // the garden changes with the season: sun height and colour, sky, fog, leaf and grass colours,
-    // falling petals / leaves / snow, a snow cover in winter, no flowers or butterflies in the cold.
+    // falling petals / leaves / snow, a snow cover in winter, no flowers in the cold.
     // Works on runtime copies of the materials, so the assets of the project are never modified
     public class SeasonVisuals : MonoBehaviour
     {
@@ -68,7 +68,6 @@ namespace GardenWise
         private readonly List<Material> evergreen = new List<Material>();
         private readonly List<Color> evergreenBase = new List<Color>();
         private readonly List<GameObject> flowerObjects = new List<GameObject>();
-        private readonly List<GameObject> butterflies = new List<GameObject>();
 
         private Light sun;
         private float sunYaw;
@@ -169,12 +168,6 @@ namespace GardenWise
                 if (renderer is ParticleSystemRenderer) continue;
 
                 if (IsFlower(renderer)) flowerObjects.Add(renderer.gameObject);
-                if (renderer.GetComponentInParent<Butterfly>() != null)
-                {
-                    GameObject butterfly = renderer.GetComponentInParent<Butterfly>().gameObject;
-                    if (!butterflies.Contains(butterfly)) butterflies.Add(butterfly);
-                    continue;
-                }
 
                 Material[] shared = renderer.sharedMaterials;
                 bool changed = false;
@@ -226,6 +219,9 @@ namespace GardenWise
             if (name.Contains("pine")) return 3;
             if (name.Contains("grass") || name.Contains("hill") || name.Contains("clover")) return 2;
             if (shader.Contains("foliage") || name.Contains("leaf") || name.Contains("leaves") || name.Contains("bush") || name.Contains("fern")) return 1;
+            // plants of the Poly Haven decor (materials named after the model)
+            if (name.Contains("shrub") || name.Contains("celandine") || name.Contains("nettle") || name.Contains("weed") ||
+                name.Contains("moss") || name.Contains("periwinkle")) return 1;
             return 0;
         }
 
@@ -233,6 +229,7 @@ namespace GardenWise
         {
             if (material.HasProperty("_BaseColor")) return material.GetColor("_BaseColor");
             if (material.HasProperty("_Color")) return material.GetColor("_Color");
+            if (material.HasProperty("baseColorFactor")) return material.GetColor("baseColorFactor"); // glTF models
             return Color.white;
         }
 
@@ -240,6 +237,7 @@ namespace GardenWise
         {
             if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", colour);
             if (material.HasProperty("_Color")) material.SetColor("_Color", colour);
+            if (material.HasProperty("baseColorFactor")) material.SetColor("baseColorFactor", colour); // glTF models
         }
 
         private void SetFlowers(bool visible)
@@ -247,10 +245,6 @@ namespace GardenWise
             foreach (GameObject flower in flowerObjects)
             {
                 if (flower != null) flower.SetActive(visible);
-            }
-            foreach (GameObject butterfly in butterflies)
-            {
-                if (butterfly != null) butterfly.SetActive(visible);
             }
         }
 
@@ -342,6 +336,7 @@ namespace GardenWise
             }
 
             if (sky != null && sky.HasProperty("_SkyTint")) sky.SetColor("_SkyTint", look.skyTint);
+            else if (sky != null && sky.HasProperty("_Tint")) sky.SetColor("_Tint", look.skyTint); // HDRI sky: 0.5 grey = no tint
             RenderSettings.fogColor = look.fogColor;
             RenderSettings.ambientSkyColor = look.ambientSky;
 

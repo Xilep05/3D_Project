@@ -24,8 +24,8 @@ MonoBehaviour:
   - {fileID: 11400000, guid: b72e57c0af2d74677a2bc199b3ef3796, type: 2}
   stageModels:
   - {fileID: 0}
-  - {fileID: 7979456686900460987, guid: ec9e942f2086044ca85887cb58c40ab0, type: 3}
-  - {fileID: 7102636757131788683, guid: 316df1044295e4ecaa877e383d0111a5, type: 3}
-  - {fileID: 7408914461465672146, guid: 87aad3832207c4602a8cf17172bdec9e, type: 3}
-  - {fileID: 9062333378790314773, guid: 41503078d0fe14b84bc16674eac98509, type: 3}
+  - {fileID: 919132149155446097, guid: e7c58904dc3b6f049a78d0bba4f5b4eb, type: 3}
+  - {fileID: 919132149155446097, guid: 1bb3fc193e2828444b88ec58e1031bda, type: 3}
+  - {fileID: 919132149155446097, guid: 588da0c4f730ea64dbeed46c276421be, type: 3}
+  - {fileID: 919132149155446097, guid: c623f8f9683910743ad38a23328d9930, type: 3}
   tip: 'Zucchini is very thirsty: a drip line at its feet saves a lot of water.'

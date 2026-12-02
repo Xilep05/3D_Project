@@ -5,10 +5,11 @@ using UnityEngine.Rendering;
 
 namespace GardenWise
 {
-    // import settings for the free CC0 models of Quaternius in Art/ThirdParty, applied automatically:
+    // import settings for the free CC0 models of Art/ThirdParty, applied automatically:
     // - one editable material per texture (nature kit) or per model material (crops), in a Materials folder
     // - textures found in the Textures folder, at most 1024 px (lighter for the Quest)
     // - leaves, grass and petals use the GardenWise/Foliage shader (cut-out, two-sided), everything else is matt
+    // - the Poly Haven glTF models (PolyHaven/Models) keep the PBR materials made by glTFast, and the sky HDRI keeps 2048 px
     public class ThirdPartyImport : AssetPostprocessor
     {
         public const string ThirdPartyRoot = "Assets/_Project/Art/ThirdParty";
@@ -18,7 +19,8 @@ namespace GardenWise
         {
             if (!assetPath.StartsWith(ThirdPartyRoot)) return;
 
-            ModelImporter importer = (ModelImporter)assetImporter;
+            ModelImporter importer = assetImporter as ModelImporter;
+            if (importer == null) return;
             importer.importAnimation = false;
             importer.importCameras = false;
             importer.importLights = false;
@@ -34,8 +36,11 @@ namespace GardenWise
         {
             if (!assetPath.StartsWith(ThirdPartyRoot)) return;
 
+            if (assetPath.EndsWith(".hdr") || assetPath.EndsWith(".exr")) return;
+
             TextureImporter importer = (TextureImporter)assetImporter;
             importer.maxTextureSize = 1024;
+            if (assetPath.Contains("/PolyHaven/")) return;
             if (IsFoliage(Path.GetFileNameWithoutExtension(assetPath))) importer.alphaIsTransparency = true;
         }
 
@@ -64,7 +69,10 @@ namespace GardenWise
 
             foreach (string guid in AssetDatabase.FindAssets("t:Material", new[] { ThirdPartyRoot }))
             {
-                Material material = AssetDatabase.LoadAssetAtPath<Material>(AssetDatabase.GUIDToAssetPath(guid));
+                // only the .mat files: the materials inside the glTF models belong to glTFast
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                if (!path.EndsWith(".mat")) continue;
+                Material material = AssetDatabase.LoadAssetAtPath<Material>(path);
                 if (material == null) continue;
                 Setup(material);
                 EditorUtility.SetDirty(material);

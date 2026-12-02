@@ -31,7 +31,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 6586656002711512593}
+  - {fileID: 7989838112940179555}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &3267459831259960112
@@ -58,13 +58,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 993e8e56592784a4aa2fdf6437113530, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GardenWise.PlantVisual
-  shape: {fileID: 6586656002711512593}
-  shapeRenderer: {fileID: 3760644962101819090}
+  shape: {fileID: 7989838112940179555}
+  shapeRenderer: {fileID: 8843590483951765468}
   grownWidth: 0.9
   popDuration: 0.3
   deadTint: {r: 0.45, g: 0.33, b: 0.2, a: 1}
   deadTiltAngle: 25
---- !u!1 &7859810177265773367
+--- !u!1 &6064818674707361233
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -72,23 +72,23 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 6586656002711512593}
-  - component: {fileID: 5984804355222697503}
-  - component: {fileID: 3760644962101819090}
+  - component: {fileID: 7989838112940179555}
+  - component: {fileID: 433737329461591097}
+  - component: {fileID: 8843590483951765468}
   m_Layer: 0
-  m_Name: Mound
+  m_Name: Shape
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &6586656002711512593
+--- !u!4 &7989838112940179555
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7859810177265773367}
+  m_GameObject: {fileID: 6064818674707361233}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -97,21 +97,21 @@ Transform:
   m_Children: []
   m_Father: {fileID: 409856572347744784}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!33 &5984804355222697503
+--- !u!33 &433737329461591097
 MeshFilter:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7859810177265773367}
+  m_GameObject: {fileID: 6064818674707361233}
   m_Mesh: {fileID: 10207, guid: 0000000000000000e000000000000000, type: 0}
---- !u!23 &3760644962101819090
+--- !u!23 &8843590483951765468
 MeshRenderer:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7859810177265773367}
+  m_GameObject: {fileID: 6064818674707361233}
   m_Enabled: 1
   m_CastShadows: 1
   m_ReceiveShadows: 1

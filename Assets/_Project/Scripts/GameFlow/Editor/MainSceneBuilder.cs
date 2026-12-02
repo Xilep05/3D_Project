@@ -85,7 +85,6 @@ namespace GardenWise
 
             if (water != null) SetReference(water, "weather", weather);
             if (barrel != null) SetReference(Find<RainBarrel>(barrel), "water", water);
-            EnvironmentArt.DressBarrel(barrel);
             if (hud != null) SetReference(hud, "water", water);
             if (hud != null) SetReference(hud, "toolBelt", toolBelt);
             if (interactor != null) SetReference(interactor, "water", water);

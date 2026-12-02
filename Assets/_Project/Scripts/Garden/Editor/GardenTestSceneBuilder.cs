@@ -22,11 +22,6 @@ namespace GardenWise
         private const string BarrelPrefabPath = "Assets/_Project/Prefabs/Water/RainBarrel.prefab";
         private const string RainPrefabPath = "Assets/_Project/Prefabs/Water/Rain.prefab";
 
-        private const float TileSize = 1.2f;
-        private const float TileGap = 0.4f;
-        private const float SoilHeight = 0.2f;
-        private const float FrameHeight = 0.28f;
-        private const float PlankThickness = 0.08f;
 
         [MenuItem("GardenWise/Build Test_Garden Scene")]
         public static void Build()
@@ -158,7 +153,6 @@ namespace GardenWise
                 barrel.transform.position = new Vector3(-3f, 0f, 4f);
                 RainBarrel gauge = barrel.GetComponent<RainBarrel>();
                 if (gauge != null) SetReference(gauge, "water", water);
-                EnvironmentArt.DressBarrel(barrel);
             }
 
             GameObject rain = InstantiatePrefab(RainPrefabPath);
@@ -185,221 +179,25 @@ namespace GardenWise
             return AssetDatabase.LoadAssetAtPath<GameObject>(path).GetComponent<Plant>();
         }
 
+        // the 3x3 garden is a prefab made by hand (Prefabs/Garden/Garden_3x3): on each tile a Poly Haven planter box,
+        // the soil, the highlight, mulch, compost, fleece and drip line. The builder only places it
         private static GardenGrid CreateGarden(Plant plantPrefab)
         {
-            GameObject root = new GameObject("Garden_3x3");
-            root.transform.position = new Vector3(0f, 0f, 4f);
-            GardenGrid grid = root.AddComponent<GardenGrid>();
-
-            Material soil = EnvironmentArt.SoilMaterial();
-            Material wood = EnvironmentArt.WoodMaterial();
-            Material highlight = EnvironmentArt.HighlightMaterial();
-            Material mulch = EnvironmentArt.MulchMaterial();
-            float step = TileSize + TileGap;
-
-            for (int row = 0; row < 3; row++)
+            GameObject garden = InstantiatePrefab(PrefabFolder + "/Garden_3x3.prefab");
+            if (garden == null)
             {
-                for (int column = 0; column < 3; column++)
-                {
-                    Vector3 position = new Vector3((column - 1) * step, 0f, (1 - row) * step);
-                    CreateTile("SoilTile " + (row * 3 + column + 1), root.transform, position, plantPrefab, soil, wood, highlight, mulch);
-                }
+                Debug.LogError("Prefabs/Garden/Garden_3x3.prefab is missing");
+                return null;
             }
-
-            SavePrefab(root, "Garden_3x3");
-            return grid;
+            garden.transform.position = new Vector3(0f, 0f, 4f);
+            return garden.GetComponent<GardenGrid>();
         }
 
-        // the tile root is not scaled, so the plants that grow on it are not squashed
-        // each tile is a small raised bed: soil inside a wooden frame a bit higher than the soil
-        private static void CreateTile(string name, Transform parent, Vector3 position, Plant plantPrefab, Material soil, Material wood, Material highlight, Material mulch)
-        {
-            GameObject tile = new GameObject(name);
-            tile.transform.SetParent(parent, false);
-            tile.transform.localPosition = position;
-
-            float outer = TileSize + 2f * PlankThickness;
-            BoxCollider box = tile.AddComponent<BoxCollider>();
-            box.size = new Vector3(outer, FrameHeight, outer);
-            box.center = new Vector3(0f, FrameHeight / 2f, 0f);
-
-            GameObject soilPart = CreatePart(PrimitiveType.Cube, "Soil", tile.transform, new Vector3(0f, SoilHeight / 2f, 0f), new Vector3(TileSize, SoilHeight, TileSize), soil);
-            CreateFrame("Frame", tile.transform, 0f, wood);
-
-            // the highlight is a yellow frame slightly bigger than the wooden one, shown on top of it
-            GameObject rim = CreateFrame("Highlight", tile.transform, 0.015f, highlight);
-            GameObject mulchPart = CreatePart(PrimitiveType.Cube, "Mulch", tile.transform, new Vector3(0f, SoilHeight + 0.015f, 0f), new Vector3(TileSize - 0.02f, 0.03f, TileSize - 0.02f), mulch);
-            GameObject compostPart = CreatePart(PrimitiveType.Cube, "Compost", tile.transform, new Vector3(0f, SoilHeight + 0.006f, 0f), new Vector3(TileSize * 0.6f, 0.012f, TileSize * 0.6f), CompostMaterial());
-            GameObject fleecePart = CreateFleece(tile.transform);
-            GameObject dripPart = CreateDripLine(tile.transform);
-            rim.SetActive(false);
-            mulchPart.SetActive(false);
-            compostPart.SetActive(false);
-            fleecePart.SetActive(false);
-            dripPart.SetActive(false);
-
-            GameObject plantPoint = new GameObject("PlantPoint");
-            plantPoint.transform.SetParent(tile.transform, false);
-            plantPoint.transform.localPosition = new Vector3(0f, SoilHeight, 0f);
-
-            SoilTile soilTile = tile.AddComponent<SoilTile>();
-            SetReference(soilTile, "plantPrefab", plantPrefab);
-            SetReference(soilTile, "plantPoint", plantPoint.transform);
-            SetReference(soilTile, "highlight", rim);
-            SetReference(soilTile, "mulchVisual", mulchPart);
-            SetReference(soilTile, "compostVisual", compostPart);
-            SetReference(soilTile, "fleeceVisual", fleecePart);
-            SetReference(soilTile, "dripVisual", dripPart);
-
-            // colour from dry to wet, from owner 4
-            MoistureTint tint = tile.AddComponent<MoistureTint>();
-            SetReference(tint, "soilRenderer", soilPart.GetComponent<Renderer>());
-        }
-
-        // a white tunnel of fleece on three wire hoops, over the whole raised bed
-        private static GameObject CreateFleece(Transform tile)
-        {
-            GameObject fleece = new GameObject("Fleece");
-            fleece.transform.SetParent(tile, false);
-
-            Material cloth = FleeceMaterial();
-            Material wire = EnvironmentArt.Plain("Mat_Garden_Wire", new Color(0.55f, 0.57f, 0.6f), 0.6f);
-            float halfWidth = TileSize / 2f;
-            float height = 0.55f;
-
-            // the tunnel: 7 flat strips along an arch, like a half cylinder
-            int strips = 7;
-            for (int i = 0; i < strips; i++)
-            {
-                float a0 = Mathf.PI * i / strips;
-                float a1 = Mathf.PI * (i + 1) / strips;
-                Vector3 p0 = new Vector3(Mathf.Cos(a0) * halfWidth, SoilHeight + Mathf.Sin(a0) * height, 0f);
-                Vector3 p1 = new Vector3(Mathf.Cos(a1) * halfWidth, SoilHeight + Mathf.Sin(a1) * height, 0f);
-                Vector3 middle = (p0 + p1) / 2f;
-                float length = Vector3.Distance(p0, p1) + 0.01f;
-                float angle = Mathf.Atan2(p1.y - p0.y, p1.x - p0.x) * Mathf.Rad2Deg;
-
-                GameObject strip = CreatePart(PrimitiveType.Cube, "Cloth", fleece.transform, middle, new Vector3(length, 0.01f, TileSize), cloth);
-                strip.transform.localRotation = Quaternion.Euler(0f, 0f, angle);
-                strip.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            }
-
-            for (int h = -1; h <= 1; h++)
-            {
-                for (int i = 0; i < strips; i++)
-                {
-                    float a = Mathf.PI * (i + 0.5f) / strips;
-                    Vector3 point = new Vector3(Mathf.Cos(a) * (halfWidth + 0.01f), SoilHeight + Mathf.Sin(a) * (height + 0.01f), h * (TileSize / 2f - 0.05f));
-                    GameObject piece = CreatePart(PrimitiveType.Cylinder, "Hoop", fleece.transform, point, new Vector3(0.015f, Mathf.PI * height / strips / 2f + 0.01f, 0.015f), wire);
-                    piece.transform.localRotation = Quaternion.Euler(0f, 0f, a * Mathf.Rad2Deg);
-                }
-            }
-            return fleece;
-        }
-
-        // a black pipe across the bed with small drippers, fed from the side of the frame
-        private static GameObject CreateDripLine(Transform tile)
-        {
-            GameObject drip = new GameObject("DripLine");
-            drip.transform.SetParent(tile, false);
-
-            Material pipe = EnvironmentArt.Plain("Mat_Garden_DripPipe", new Color(0.08f, 0.08f, 0.08f), 0.35f);
-            Material dripper = EnvironmentArt.Plain("Mat_Garden_Dripper", new Color(0.15f, 0.45f, 0.85f), 0.5f);
-            float y = SoilHeight + 0.025f;
-
-            GameObject main = CreatePart(PrimitiveType.Cylinder, "Pipe", drip.transform, new Vector3(0f, y, -0.22f), new Vector3(0.035f, TileSize / 2f, 0.035f), pipe);
-            main.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
-            GameObject feed = CreatePart(PrimitiveType.Cylinder, "Feed", drip.transform, new Vector3(-TileSize / 2f - 0.1f, FrameHeight / 2f + 0.05f, -0.22f), new Vector3(0.035f, 0.18f, 0.035f), pipe);
-            feed.transform.localRotation = Quaternion.Euler(0f, 0f, 0f);
-
-            for (int i = -1; i <= 1; i++)
-            {
-                CreatePart(PrimitiveType.Sphere, "Dripper", drip.transform, new Vector3(i * 0.32f, y + 0.02f, -0.22f), new Vector3(0.05f, 0.05f, 0.05f), dripper);
-            }
-            return drip;
-        }
-
-        private static Material CompostMaterial()
-        {
-            return EnvironmentArt.Plain("Mat_Garden_Compost", new Color(0.17f, 0.11f, 0.07f), 0.05f);
-        }
-
-        // white, a little see-through, so the plant under it is still visible
-        private static Material FleeceMaterial()
-        {
-            string path = ArtFolder + "/Mat_Garden_Fleece.mat";
-            Material material = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (material == null)
-            {
-                material = new Material(EnvironmentArt.LitShader());
-                AssetDatabase.CreateAsset(material, path);
-            }
-            material.shader = EnvironmentArt.LitShader();
-            Color white = new Color(0.97f, 0.97f, 0.95f, 0.55f);
-            material.color = white;
-
-            if (material.shader.name.Contains("Universal"))
-            {
-                material.SetFloat("_Surface", 1f);
-                material.SetFloat("_Blend", 0f);
-                material.SetFloat("_Cull", 0f);
-                material.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
-                material.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
-                material.SetFloat("_ZWrite", 0f);
-                material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-            }
-            else
-            {
-                material.SetFloat("_Mode", 3f);
-                material.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
-                material.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
-                material.SetInt("_ZWrite", 0);
-                material.EnableKeyword("_ALPHABLEND_ON");
-            }
-            material.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
-            EditorUtility.SetDirty(material);
-            return material;
-        }
-
-        // 4 planks around the soil; grow > 0 makes a frame slightly bigger (used for the highlight)
-        private static GameObject CreateFrame(string name, Transform parent, float grow, Material material)
-        {
-            GameObject frame = new GameObject(name);
-            frame.transform.SetParent(parent, false);
-
-            float thickness = PlankThickness + 2f * grow;
-            float height = FrameHeight + grow;
-            float length = TileSize + 2f * PlankThickness + 2f * grow;
-            float offset = TileSize / 2f + PlankThickness / 2f;
-            float y = height / 2f;
-
-            CreatePart(PrimitiveType.Cube, "Plank", frame.transform, new Vector3(0f, y, offset), new Vector3(length, height, thickness), material);
-            CreatePart(PrimitiveType.Cube, "Plank", frame.transform, new Vector3(0f, y, -offset), new Vector3(length, height, thickness), material);
-            CreatePart(PrimitiveType.Cube, "Plank", frame.transform, new Vector3(offset, y, 0f), new Vector3(thickness, height, TileSize), material);
-            CreatePart(PrimitiveType.Cube, "Plank", frame.transform, new Vector3(-offset, y, 0f), new Vector3(thickness, height, TileSize), material);
-            return frame;
-        }
-
+        // the day bell is a prefab made by hand (Prefabs/Garden/DayBell): a wooden post and the brass bell of Quaternius
         private static void CreateBell()
         {
-            GameObject root = new GameObject("DayBell");
-            root.transform.position = new Vector3(3.2f, 0f, 2.5f);
-            DayBell bell = root.AddComponent<DayBell>();
-
-            Material wood = EnvironmentArt.DarkWoodMaterial();
-            Material brass = EnvironmentArt.Plain("Mat_Env_Brass", new Color(0.88f, 0.68f, 0.25f), 0.75f);
-            brass.SetFloat("_Metallic", 0.6f);
-
-            CreatePart(PrimitiveType.Cylinder, "Post", root.transform, new Vector3(0f, 0.75f, 0f), new Vector3(0.1f, 0.75f, 0.1f), wood);
-            CreatePart(PrimitiveType.Cube, "Arm", root.transform, new Vector3(0.2f, 1.5f, 0f), new Vector3(0.5f, 0.06f, 0.06f), wood);
-
-            GameObject pivot = new GameObject("SwingPivot");
-            pivot.transform.SetParent(root.transform, false);
-            pivot.transform.localPosition = new Vector3(0.4f, 1.47f, 0f);
-            CreatePart(PrimitiveType.Sphere, "Bell", pivot.transform, new Vector3(0f, -0.15f, 0f), new Vector3(0.3f, 0.3f, 0.3f), brass);
-
-            SetReference(bell, "swingPart", pivot.transform);
-            SavePrefab(root, "DayBell");
+            GameObject bell = InstantiatePrefab(PrefabFolder + "/DayBell.prefab");
+            if (bell != null) bell.transform.position = new Vector3(3.2f, 0f, 2.5f);
         }
 
         private static GameObject CreatePlayer(CropData[] seeds)

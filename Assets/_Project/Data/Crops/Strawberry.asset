@@ -24,8 +24,8 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 4cd14615409755947a353262ec51745d, type: 2}
   stageModels:
   - {fileID: 0}
-  - {fileID: 226098599102277837, guid: 61bf42a7a1ef94f3fb2e446f130eec40, type: 3}
-  - {fileID: 3887673368820330152, guid: 49187e6a044be4d54aa8b241be6460fd, type: 3}
-  - {fileID: 5845594616434168132, guid: bbe60a9834abe4e80bc9b55752ef9739, type: 3}
-  - {fileID: 3558033519580724792, guid: feab7907be17b447d85d609ed5a925e0, type: 3}
+  - {fileID: 919132149155446097, guid: b5caf94fa57abe14a9d7a7a70ef141f3, type: 3}
+  - {fileID: 919132149155446097, guid: 48191947d88769445b8ac73c0eff8858, type: 3}
+  - {fileID: 919132149155446097, guid: 34c97226b633765488c217e8671cbcda, type: 3}
+  - {fileID: 919132149155446097, guid: 04f15b3322fc7f344ab6799879ff184a, type: 3}
   tip: Strawberries need steady water while the fruits swell. Straw mulch keeps the berries clean and the soil moist.

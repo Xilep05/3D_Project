@@ -6,7 +6,8 @@ using static GardenWise.BuilderTools;
 namespace GardenWise
 {
     // menu "GardenWise > Build Crops and Levels": every crop of the game (Data/Crops) and the 5 levels (Data/Levels).
-    // Crops of the Quaternius pack use its models; basil, strawberry and zucchini get simple models built here
+    // Crops use the models of the Quaternius crops pack (strawberry = berry bush, zucchini = watermelon vine);
+    // basil uses the Art/Crops/Basil_1-4 prefabs (Quaternius Plant_3 at 4 sizes, edited by hand)
     // (Art/Crops). Run again at any time: existing assets are updated, never duplicated.
     // Also called by "Build Main Scene", so the Main scene always has the latest levels.
     public static class CropLibraryBuilder
@@ -57,9 +58,9 @@ namespace GardenWise
                                     "Pumpkins grow all summer long and must be picked in autumn, before the frost.");
             CropData basil = Crop("Basil", "Basil", CropFamily.Herb, Season.Summer, false, 40f, 70f, 5, BasilStages(),
                                   "Basil loves the heat but not wet feet: let the top of the soil dry between two waterings.");
-            CropData strawberry = Crop("Strawberry", "Strawberry", CropFamily.Fruit, Season.Spring, true, 45f, 75f, 8, StrawberryStages(),
+            CropData strawberry = Crop("Strawberry", "Strawberry", CropFamily.Fruit, Season.Spring, true, 45f, 75f, 8, PackStages("BushBerries"),
                                        "Strawberries need steady water while the fruits swell. Straw mulch keeps the berries clean and the soil moist.");
-            CropData zucchini = Crop("Zucchini", "Zucchini", CropFamily.Vegetable, Season.Summer, false, 50f, 80f, 7, ZucchiniStages(),
+            CropData zucchini = Crop("Zucchini", "Zucchini", CropFamily.Vegetable, Season.Summer, false, 50f, 80f, 7, PackStages("Watermelon"),
                                      "Zucchini is very thirsty: a drip line at its feet saves a lot of water.");
 
             // companion planting: crops that help each other when they grow side by side
@@ -205,133 +206,15 @@ namespace GardenWise
             return models;
         }
 
-        // ---------- models for the crops missing from the pack ----------
-
+        // basil: 4 prefabs made by hand from the Quaternius Plant_3 model (Art/Crops/Basil_1 to Basil_4)
         private static GameObject[] BasilStages()
         {
-            Material leaf = EnvironmentArt.Plain("Mat_Crop_BasilLeaf", new Color(0.24f, 0.55f, 0.2f), 0.35f);
-            Material stem = EnvironmentArt.Plain("Mat_Crop_Stem", new Color(0.3f, 0.45f, 0.18f), 0.1f);
-            Material flower = EnvironmentArt.Plain("Mat_Crop_WhiteFlower", new Color(0.95f, 0.95f, 0.9f), 0.2f);
-
             GameObject[] models = new GameObject[5];
-            int[] leafCount = { 0, 2, 5, 9, 14 };
-            float[] height = { 0f, 0.07f, 0.14f, 0.24f, 0.32f };
             for (int stage = 1; stage <= 4; stage++)
             {
-                GameObject root = new GameObject("Basil_" + stage);
-                Part(root.transform, PrimitiveType.Cylinder, new Vector3(0f, height[stage] / 2f, 0f), new Vector3(0.025f, height[stage] / 2f, 0.025f), Vector3.zero, stem);
-                for (int i = 0; i < leafCount[stage]; i++)
-                {
-                    float t = (float)i / Mathf.Max(1, leafCount[stage] - 1);
-                    float angle = i * 137.5f;
-                    float radius = 0.04f + 0.08f * (1f - t) * stage / 4f;
-                    float y = Mathf.Lerp(height[stage] * 0.3f, height[stage], t);
-                    Vector3 position = Quaternion.Euler(0f, angle, 0f) * new Vector3(radius, y, 0f);
-                    Part(root.transform, PrimitiveType.Sphere, position, new Vector3(0.09f, 0.025f, 0.06f), new Vector3(0f, angle, 20f), leaf);
-                }
-                if (stage == 4)
-                {
-                    Part(root.transform, PrimitiveType.Capsule, new Vector3(0f, height[4] + 0.05f, 0f), new Vector3(0.035f, 0.05f, 0.035f), Vector3.zero, flower);
-                }
-                models[stage] = SaveModel(root);
+                models[stage] = AssetDatabase.LoadAssetAtPath<GameObject>(ModelFolder + "/Basil_" + stage + ".prefab");
             }
             return models;
-        }
-
-        private static GameObject[] StrawberryStages()
-        {
-            Material leaf = EnvironmentArt.Plain("Mat_Crop_StrawberryLeaf", new Color(0.2f, 0.48f, 0.2f), 0.3f);
-            Material flower = EnvironmentArt.Plain("Mat_Crop_WhiteFlower", new Color(0.95f, 0.95f, 0.9f), 0.2f);
-            Material heart = EnvironmentArt.Plain("Mat_Crop_YellowHeart", new Color(1f, 0.82f, 0.2f), 0.2f);
-            Material berry = EnvironmentArt.Plain("Mat_Crop_Strawberry", new Color(0.86f, 0.1f, 0.12f), 0.6f);
-
-            GameObject[] models = new GameObject[5];
-            int[] leafCount = { 0, 3, 5, 7, 8 };
-            float[] spread = { 0f, 0.06f, 0.11f, 0.16f, 0.18f };
-            for (int stage = 1; stage <= 4; stage++)
-            {
-                GameObject root = new GameObject("Strawberry_" + stage);
-                for (int i = 0; i < leafCount[stage]; i++)
-                {
-                    float angle = i * 360f / leafCount[stage];
-                    Vector3 position = Quaternion.Euler(0f, angle, 0f) * new Vector3(spread[stage], 0.05f + 0.02f * stage, 0f);
-                    Part(root.transform, PrimitiveType.Sphere, position, new Vector3(0.12f, 0.03f, 0.1f) * (0.6f + 0.1f * stage), new Vector3(0f, angle, -15f), leaf);
-                }
-                if (stage >= 3)
-                {
-                    for (int i = 0; i < 4; i++)
-                    {
-                        Vector3 position = Quaternion.Euler(0f, 45f + i * 90f, 0f) * new Vector3(spread[stage] * 0.7f, 0.13f, 0f);
-                        if (stage == 3)
-                        {
-                            Part(root.transform, PrimitiveType.Sphere, position, new Vector3(0.05f, 0.015f, 0.05f), Vector3.zero, flower);
-                            Part(root.transform, PrimitiveType.Sphere, position + Vector3.up * 0.008f, new Vector3(0.018f, 0.012f, 0.018f), Vector3.zero, heart);
-                        }
-                        else
-                        {
-                            Part(root.transform, PrimitiveType.Sphere, position - Vector3.up * 0.04f, new Vector3(0.045f, 0.055f, 0.045f), Vector3.zero, berry);
-                        }
-                    }
-                }
-                models[stage] = SaveModel(root);
-            }
-            return models;
-        }
-
-        private static GameObject[] ZucchiniStages()
-        {
-            Material leaf = EnvironmentArt.Plain("Mat_Crop_ZucchiniLeaf", new Color(0.22f, 0.5f, 0.22f), 0.3f);
-            Material stem = EnvironmentArt.Plain("Mat_Crop_Stem", new Color(0.3f, 0.45f, 0.18f), 0.1f);
-            Material flower = EnvironmentArt.Plain("Mat_Crop_YellowFlower", new Color(1f, 0.75f, 0.1f), 0.3f);
-            Material fruit = EnvironmentArt.Plain("Mat_Crop_Zucchini", new Color(0.14f, 0.36f, 0.14f), 0.55f);
-
-            GameObject[] models = new GameObject[5];
-            int[] leafCount = { 0, 2, 4, 5, 6 };
-            float[] size = { 0f, 0.1f, 0.18f, 0.26f, 0.3f };
-            for (int stage = 1; stage <= 4; stage++)
-            {
-                GameObject root = new GameObject("Zucchini_" + stage);
-                for (int i = 0; i < leafCount[stage]; i++)
-                {
-                    float angle = i * 360f / leafCount[stage] + 20f;
-                    float reach = size[stage] * 0.8f;
-                    Vector3 stalk = Quaternion.Euler(0f, angle, 0f) * new Vector3(reach * 0.5f, size[stage] * 0.35f, 0f);
-                    Part(root.transform, PrimitiveType.Cylinder, stalk, new Vector3(0.015f, size[stage] * 0.35f, 0.015f), new Vector3(0f, angle, -35f), stem);
-                    Vector3 position = Quaternion.Euler(0f, angle, 0f) * new Vector3(reach, size[stage] * 0.7f, 0f);
-                    Part(root.transform, PrimitiveType.Sphere, position, new Vector3(size[stage], size[stage] * 0.12f, size[stage] * 0.9f), new Vector3(0f, angle, -20f), leaf);
-                }
-                if (stage == 3)
-                {
-                    Part(root.transform, PrimitiveType.Capsule, new Vector3(0f, 0.12f, 0.05f), new Vector3(0.05f, 0.06f, 0.05f), new Vector3(20f, 0f, 0f), flower);
-                }
-                if (stage == 4)
-                {
-                    Part(root.transform, PrimitiveType.Capsule, new Vector3(0.1f, 0.04f, 0.05f), new Vector3(0.06f, 0.13f, 0.06f), new Vector3(0f, 30f, 88f), fruit);
-                    Part(root.transform, PrimitiveType.Capsule, new Vector3(-0.08f, 0.04f, -0.07f), new Vector3(0.055f, 0.11f, 0.055f), new Vector3(0f, -50f, 85f), fruit);
-                    Part(root.transform, PrimitiveType.Capsule, new Vector3(0f, 0.16f, 0.02f), new Vector3(0.045f, 0.05f, 0.045f), new Vector3(20f, 0f, 0f), flower);
-                }
-                models[stage] = SaveModel(root);
-            }
-            return models;
-        }
-
-        private static void Part(Transform parent, PrimitiveType type, Vector3 position, Vector3 scale, Vector3 euler, Material material)
-        {
-            GameObject part = GameObject.CreatePrimitive(type);
-            part.transform.SetParent(parent, false);
-            part.transform.localPosition = position;
-            part.transform.localRotation = Quaternion.Euler(euler);
-            part.transform.localScale = scale;
-            part.GetComponent<Renderer>().sharedMaterial = material;
-            Object.DestroyImmediate(part.GetComponent<Collider>());
-        }
-
-        private static GameObject SaveModel(GameObject root)
-        {
-            string path = ModelFolder + "/" + root.name + ".prefab";
-            GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, path);
-            Object.DestroyImmediate(root);
-            return prefab;
         }
     }
 }

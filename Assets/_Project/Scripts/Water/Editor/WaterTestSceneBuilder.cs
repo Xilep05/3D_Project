@@ -48,7 +48,7 @@ namespace GardenWise
             SoilTile[] tiles = CreateTiles(garden.transform);
 
             RainBarrel barrel = CreateBarrel();
-            SetReference(barrel, "water", water);
+            if (barrel != null) SetReference(barrel, "water", water);
 
             CreateRain();
 
@@ -145,32 +145,21 @@ namespace GardenWise
             return tiles;
         }
 
+        // the rain barrel is a prefab made by hand (Prefabs/Water/RainBarrel): a Poly Haven oak barrel without its lid,
+        // with the gauge inside (the water column is seen from above). The builder only places it
         private static RainBarrel CreateBarrel()
         {
-            GameObject root = new GameObject("RainBarrel");
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabFolder + "/RainBarrel.prefab");
+            if (prefab == null)
+            {
+                Debug.LogError("Prefabs/Water/RainBarrel.prefab is missing");
+                return null;
+            }
+            GameObject root = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
             root.transform.position = new Vector3(3.4f, 0f, 0.6f);
-            RainBarrel barrel = root.AddComponent<RainBarrel>();
-
-            Transform waterPart = CreateCylinder("Water", root.transform, GetMaterial("Mat_BarrelWater", new Color(0.2f, 0.5f, 0.95f)));
-            Transform emptyPart = CreateCylinder("Empty", root.transform, GetMaterial("Mat_BarrelWood", new Color(0.45f, 0.3f, 0.18f)));
-
-            SetReference(barrel, "waterPart", waterPart);
-            SetReference(barrel, "emptyPart", emptyPart);
-            SavePrefab(root, "RainBarrel");
 
             CreateLabel("Rain barrel", new Vector3(3.4f, 1.6f, 0.6f));
-            return barrel;
-        }
-
-        private static Transform CreateCylinder(string name, Transform parent, Material material)
-        {
-            GameObject cylinder = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            cylinder.name = name;
-            cylinder.transform.SetParent(parent);
-            cylinder.transform.localPosition = new Vector3(0f, 0.3f, 0f);
-            cylinder.transform.localScale = new Vector3(0.9f, 0.3f, 0.9f);
-            cylinder.GetComponent<Renderer>().sharedMaterial = material;
-            return cylinder.transform;
+            return root.GetComponent<RainBarrel>();
         }
 
         private static void CreateRain()
