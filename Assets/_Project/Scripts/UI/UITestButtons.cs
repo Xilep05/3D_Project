@@ -9,7 +9,6 @@ namespace GardenWise
         [SerializeField] private HudDisplay hud;
         [SerializeField] private float litresPerClick = 2f;
 
-        private readonly string[] tools = { "Seed bag", "Watering can", "Mulch", "Harvest basket" };
         private int toolIndex;
 
         // owner 3 will raise this event when a seed is planted
@@ -36,8 +35,8 @@ namespace GardenWise
 
         public void NextTool()
         {
-            toolIndex = (toolIndex + 1) % tools.Length;
-            hud.ShowTool(tools[toolIndex]);
+            toolIndex = (toolIndex + 1) % ToolBelt.ToolCount;
+            hud.ShowTool(ToolBelt.GetShortName((GardenTool)toolIndex));
         }
 
         public void AskGaston()

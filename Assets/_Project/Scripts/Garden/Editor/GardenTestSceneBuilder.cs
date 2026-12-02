@@ -4,6 +4,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
+using static GardenWise.BuilderTools;
 
 namespace GardenWise
 {
@@ -61,8 +62,9 @@ namespace GardenWise
             ScoreManager score = managers.AddComponent<ScoreManager>();
 
             // prefabs: plant (owner 2's PlantVisual), 3x3 garden, bell, player
-            CreatePlantPlaceholderPrefab();
-            Plant plantPrefab = CreatePlantPrefab();
+            CreateFolder("Assets/_Project/Prefabs", "Plants");
+            CreatePlantPrefab("Plant_Placeholder", PrimitiveType.Cylinder, new Vector3(0.12f, 0.025f, 0.12f), PrefabFolder + "/Plant_Placeholder.prefab");
+            Plant plantPrefab = CreatePlantPrefab("Plant", PrimitiveType.Sphere, new Vector3(0.12f, 0.05f, 0.12f), "Assets/_Project/Prefabs/Plants/Plant.prefab");
             GardenGrid garden = CreateGarden(plantPrefab);
             CreateBell();
             GameObject player = CreatePlayer(seeds);
@@ -165,37 +167,18 @@ namespace GardenWise
 
         // ---------- prefabs of owner 3 ----------
 
-        private static Plant CreatePlantPlaceholderPrefab()
+        // Plant + PlantVisual, which shows the models of each CropData stage (or the fallback shape)
+        // "Plant" is used by the tiles; "Plant_Placeholder", a plain cylinder, by the Test_plant scene
+        private static Plant CreatePlantPrefab(string name, PrimitiveType fallbackShape, Vector3 shapeScale, string path)
         {
-            GameObject root = new GameObject("Plant_Placeholder");
-            root.AddComponent<Plant>();
-            PlantPlaceholderView view = root.AddComponent<PlantPlaceholderView>();
-
-            GameObject shape = CreatePart(PrimitiveType.Cylinder, "Shape", root.transform, Vector3.zero, new Vector3(0.12f, 0.025f, 0.12f), GetMaterial("Mat_PlantPlaceholder", new Color(0.3f, 0.7f, 0.25f)));
-            SetReference(view, "shape", shape.transform);
-            SetReference(view, "shapeRenderer", shape.GetComponent<Renderer>());
-
-            string path = PrefabFolder + "/Plant_Placeholder.prefab";
-            PrefabUtility.SaveAsPrefabAsset(root, path);
-            Object.DestroyImmediate(root);
-
-            return AssetDatabase.LoadAssetAtPath<GameObject>(path).GetComponent<Plant>();
-        }
-
-        // the plant used by the tiles: Plant + PlantVisual, which shows the models of each CropData stage
-        private static Plant CreatePlantPrefab()
-        {
-            CreateFolder("Assets/_Project/Prefabs", "Plants");
-
-            GameObject root = new GameObject("Plant");
+            GameObject root = new GameObject(name);
             root.AddComponent<Plant>();
             PlantVisual view = root.AddComponent<PlantVisual>();
 
-            GameObject shape = CreatePart(PrimitiveType.Sphere, "Mound", root.transform, Vector3.zero, new Vector3(0.12f, 0.05f, 0.12f), GetMaterial("Mat_PlantPlaceholder", new Color(0.3f, 0.7f, 0.25f)));
+            GameObject shape = CreatePart(fallbackShape, "Shape", root.transform, Vector3.zero, shapeScale, GetMaterial("Mat_PlantPlaceholder", new Color(0.3f, 0.7f, 0.25f)));
             SetReference(view, "shape", shape.transform);
             SetReference(view, "shapeRenderer", shape.GetComponent<Renderer>());
 
-            string path = "Assets/_Project/Prefabs/Plants/Plant.prefab";
             PrefabUtility.SaveAsPrefabAsset(root, path);
             Object.DestroyImmediate(root);
 
@@ -553,43 +536,6 @@ namespace GardenWise
         private static void SavePrefab(GameObject sceneObject, string name)
         {
             PrefabUtility.SaveAsPrefabAssetAndConnect(sceneObject, PrefabFolder + "/" + name + ".prefab", InteractionMode.AutomatedAction);
-        }
-
-        private static void CreateFolder(string parent, string name)
-        {
-            if (!AssetDatabase.IsValidFolder(parent + "/" + name)) AssetDatabase.CreateFolder(parent, name);
-        }
-
-        private static void SetReference(Object target, string field, Object value)
-        {
-            SerializedObject serialized = new SerializedObject(target);
-            SerializedProperty property = serialized.FindProperty(field);
-            if (property == null)
-            {
-                Debug.LogWarning("Field '" + field + "' not found on " + target.GetType().Name);
-                return;
-            }
-            property.objectReferenceValue = value;
-            serialized.ApplyModifiedPropertiesWithoutUndo();
-        }
-
-        private static void SetBool(Object target, string field, bool value)
-        {
-            SerializedObject serialized = new SerializedObject(target);
-            serialized.FindProperty(field).boolValue = value;
-            serialized.ApplyModifiedPropertiesWithoutUndo();
-        }
-
-        private static void SetObjectArray(Object target, string field, Object[] values)
-        {
-            SerializedObject serialized = new SerializedObject(target);
-            SerializedProperty list = serialized.FindProperty(field);
-            list.arraySize = values.Length;
-            for (int i = 0; i < values.Length; i++)
-            {
-                list.GetArrayElementAtIndex(i).objectReferenceValue = values[i];
-            }
-            serialized.ApplyModifiedPropertiesWithoutUndo();
         }
     }
 }

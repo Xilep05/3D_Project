@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
+using static GardenWise.BuilderTools;
 
 namespace GardenWise
 {
@@ -39,9 +40,9 @@ namespace GardenWise
         // returns every crop, in the order of the garden guide
         public static CropData[] Build()
         {
-            EnsureFolder("Assets/_Project/Data", "Crops");
-            EnsureFolder("Assets/_Project/Data", "Levels");
-            EnsureFolder("Assets/_Project/Art", "Crops");
+            CreateFolder("Assets/_Project/Data", "Crops");
+            CreateFolder("Assets/_Project/Data", "Levels");
+            CreateFolder("Assets/_Project/Art", "Crops");
 
             // radish and lettuce are owner 2's assets: only the new fields are filled, her water and growth values stay
             CropData radish = Crop("Radishes", "Radish", CropFamily.Vegetable, Season.Spring, true, 40f, 70f, 4, PackStages("Beet"),
@@ -331,11 +332,6 @@ namespace GardenWise
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, path);
             Object.DestroyImmediate(root);
             return prefab;
-        }
-
-        private static void EnsureFolder(string parent, string name)
-        {
-            if (!AssetDatabase.IsValidFolder(parent + "/" + name)) AssetDatabase.CreateFolder(parent, name);
         }
     }
 }

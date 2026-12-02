@@ -83,8 +83,8 @@ namespace GardenWise
             }
         }
 
-        // a rainy night used to push the soil above the plant's ideal range, so the plant lost health:
-        // now the rain stops at the plant's ideal maximum (or at the soil cap when nothing is planted)
+        // rain never pushes the soil above the plant's ideal maximum (or the soil cap when nothing is planted),
+        // otherwise a rainy night would hurt the plant through no fault of the player
         private float GetRainChange(SoilTile tile, float rain)
         {
             float cap = soilRainCap;

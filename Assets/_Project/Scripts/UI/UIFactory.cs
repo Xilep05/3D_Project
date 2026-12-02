@@ -130,7 +130,7 @@ namespace GardenWise
             value.rectTransform.offsetMax = new Vector2(-70f, 0f);
             value.color = Gold;
 
-            Button right = CreateButton("More", row, ">", new Vector2(64f, 56f), () => onStep(1));
+            Button right = CreateButton("More", row, ">", new Vector2(64f, 52f), () => onStep(1));
             Place(right.GetComponent<RectTransform>(), new Vector2(1f, 0.5f), new Vector2(-6f, 0f), new Vector2(64f, 52f));
             return value;
         }

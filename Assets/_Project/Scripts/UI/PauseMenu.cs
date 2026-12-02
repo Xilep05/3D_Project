@@ -1,5 +1,6 @@
 using TMPro;
 using UnityEngine;
+using UnityEngine.Events;
 using UnityEngine.UI;
 
 namespace GardenWise
@@ -244,7 +245,7 @@ namespace GardenWise
             button.onClick.AddListener(() => OpenOptions(false));
         }
 
-        private static void AddMenuButton(Transform parent, string text, UnityEngine.Events.UnityAction action)
+        private static void AddMenuButton(Transform parent, string text, UnityAction action)
         {
             Button button = UIFactory.CreateButton(text, parent, text, new Vector2(500f, 84f), action);
             UIFactory.SetHeight(button, 84f);

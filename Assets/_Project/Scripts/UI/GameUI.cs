@@ -2,7 +2,7 @@ using System;
 
 namespace GardenWise
 {
-    // links the input (keyboard now, controllers later) to the overlay menus without them knowing each other
+    // links the input (keyboard or VR controllers) to the overlay menus without them knowing each other
     public static class GameUI
     {
         public static event Action PauseRequested;

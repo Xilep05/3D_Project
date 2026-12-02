@@ -5,6 +5,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
+using static GardenWise.BuilderTools;
 
 namespace GardenWise
 {
@@ -66,7 +67,7 @@ namespace GardenWise
             SetReference(controls, "score", score);
             SetReference(controls, "statsText", stats);
             SetReference(controls, "messageText", message);
-            SetTiles(controls, tiles);
+            SetObjectArray(controls, "tiles", tiles);
             CreateButtons(canvas, controls);
 
             // the GameManager starts the test level directly (no menu in this scene)
@@ -352,37 +353,6 @@ namespace GardenWise
         private static void SavePrefab(GameObject sceneObject, string name)
         {
             PrefabUtility.SaveAsPrefabAssetAndConnect(sceneObject, PrefabFolder + "/" + name + ".prefab", InteractionMode.AutomatedAction);
-        }
-
-        private static void CreateFolder(string parent, string name)
-        {
-            if (!AssetDatabase.IsValidFolder(parent + "/" + name)) AssetDatabase.CreateFolder(parent, name);
-        }
-
-        private static void SetReference(Object target, string field, Object value)
-        {
-            SerializedObject serialized = new SerializedObject(target);
-            serialized.FindProperty(field).objectReferenceValue = value;
-            serialized.ApplyModifiedPropertiesWithoutUndo();
-        }
-
-        private static void SetBool(Object target, string field, bool value)
-        {
-            SerializedObject serialized = new SerializedObject(target);
-            serialized.FindProperty(field).boolValue = value;
-            serialized.ApplyModifiedPropertiesWithoutUndo();
-        }
-
-        private static void SetTiles(WaterTestControls controls, SoilTile[] tiles)
-        {
-            SerializedObject serialized = new SerializedObject(controls);
-            SerializedProperty list = serialized.FindProperty("tiles");
-            list.arraySize = tiles.Length;
-            for (int i = 0; i < tiles.Length; i++)
-            {
-                list.GetArrayElementAtIndex(i).objectReferenceValue = tiles[i];
-            }
-            serialized.ApplyModifiedPropertiesWithoutUndo();
         }
     }
 }

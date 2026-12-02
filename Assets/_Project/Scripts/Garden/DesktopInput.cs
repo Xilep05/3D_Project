@@ -42,8 +42,7 @@ namespace GardenWise
             if (!playing)
             {
                 if (cursorLocked) SetCursorLocked(false);
-                interactor.ClearAim();
-                player.Move(Vector2.zero);
+                StandStill();
                 wasPlaying = false;
                 return;
             }
@@ -57,8 +56,7 @@ namespace GardenWise
                 if (!typing) lockedBeforeTyping = cursorLocked;
                 typing = true;
                 if (cursorLocked) SetCursorLocked(false);
-                player.Move(Vector2.zero);
-                interactor.ClearAim();
+                StandStill();
                 return;
             }
 
@@ -74,8 +72,7 @@ namespace GardenWise
             if (GameUI.IsMenuOpen)
             {
                 if (cursorLocked) SetCursorLocked(false);
-                player.Move(Vector2.zero);
-                interactor.ClearAim();
+                StandStill();
                 reopenAfterMenu = true;
                 return;
             }
@@ -88,8 +85,7 @@ namespace GardenWise
 
             if (!cursorLocked)
             {
-                player.Move(Vector2.zero);
-                interactor.ClearAim();
+                StandStill();
                 // first click takes the mouse back, it does not use the tool (a click on the UI stays on the UI)
                 if (Input.GetMouseButtonDown(0) && !IsPointerOverUI()) SetCursorLocked(true);
                 return;
@@ -105,15 +101,13 @@ namespace GardenWise
             if (Input.GetMouseButtonDown(0) && Time.frameCount != lockFrame) interactor.UseCurrentTool();
         }
 
+        // key 1 = first tool of GardenTool, key 2 = second... (top row or numeric keypad)
         private void ReadToolKeys()
         {
-            if (Input.GetKeyDown(KeyCode.Alpha1) || Input.GetKeyDown(KeyCode.Keypad1)) toolBelt.Select(GardenTool.SeedBag);
-            if (Input.GetKeyDown(KeyCode.Alpha2) || Input.GetKeyDown(KeyCode.Keypad2)) toolBelt.Select(GardenTool.WateringCan);
-            if (Input.GetKeyDown(KeyCode.Alpha3) || Input.GetKeyDown(KeyCode.Keypad3)) toolBelt.Select(GardenTool.Mulch);
-            if (Input.GetKeyDown(KeyCode.Alpha4) || Input.GetKeyDown(KeyCode.Keypad4)) toolBelt.Select(GardenTool.HarvestBasket);
-            if (Input.GetKeyDown(KeyCode.Alpha5) || Input.GetKeyDown(KeyCode.Keypad5)) toolBelt.Select(GardenTool.Compost);
-            if (Input.GetKeyDown(KeyCode.Alpha6) || Input.GetKeyDown(KeyCode.Keypad6)) toolBelt.Select(GardenTool.FrostFleece);
-            if (Input.GetKeyDown(KeyCode.Alpha7) || Input.GetKeyDown(KeyCode.Keypad7)) toolBelt.Select(GardenTool.DripKit);
+            for (int i = 0; i < ToolBelt.ToolCount; i++)
+            {
+                if (Input.GetKeyDown(KeyCode.Alpha1 + i) || Input.GetKeyDown(KeyCode.Keypad1 + i)) toolBelt.Select((GardenTool)i);
+            }
 
             float wheel = Input.mouseScrollDelta.y;
             if (wheel > 0f) toolBelt.SelectNext(-1);
@@ -152,6 +146,12 @@ namespace GardenWise
             if (Input.GetKey(KeyCode.S) || Input.GetKey(KeyCode.DownArrow)) y -= 1f;
 
             return new Vector2(x, y);
+        }
+
+        private void StandStill()
+        {
+            player.Move(Vector2.zero);
+            interactor.ClearAim();
         }
 
         private static bool IsPlaying()

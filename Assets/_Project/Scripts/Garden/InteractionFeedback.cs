@@ -56,38 +56,59 @@ namespace GardenWise
             SoilTile tile = interactor.TargetTile;
             if (tile == null) return "";
 
+            string text = DescribeSoil(tile);
+            Plant plant = tile.CurrentPlant;
+            if (plant == null || plant.Data == null) return text;
+
+            text += "\n" + DescribePlant(tile, plant);
+            string notes = GrowthNotes(tile, plant);
+            if (notes.Length > 0) text += "\n" + notes;
+            return text;
+        }
+
+        private static string DescribeSoil(SoilTile tile)
+        {
             string text = "Moisture " + Mathf.RoundToInt(tile.Moisture) + " / 100";
             if (tile.HasMulch) text += ", mulch";
             if (tile.HasCompost) text += ", compost";
             if (tile.HasDrip) text += ", drip line";
             if (tile.HasFleece) text += ", fleece";
+            return text;
+        }
 
-            Plant plant = tile.CurrentPlant;
-            if (plant == null || plant.Data == null) return text;
-
+        private static string DescribePlant(SoilTile tile, Plant plant)
+        {
             CropData crop = plant.Data;
-            if (plant.IsDead) return text + "\n<color=#C08A5A>" + crop.cropName + " is dead: clear it with the basket</color>";
+            if (plant.IsDead) return "<color=#C08A5A>" + crop.cropName + " is dead: clear it with the basket</color>";
 
             string state = plant.IsReady ? "<color=#FFCC33>ready to pick</color>" : plant.Stage + ", " + Mathf.RoundToInt(plant.Progress * 100f) + " %";
-            text += "\n" + crop.cropName + " (" + state + "), health " + plant.Health + "/" + crop.maxHealth +
-                    ", likes " + Mathf.RoundToInt(crop.idealMoistureMin) + " to " + Mathf.RoundToInt(crop.idealMoistureMax);
+            string text = crop.cropName + " (" + state + "), health " + plant.Health + "/" + crop.maxHealth +
+                          ", likes " + Mathf.RoundToInt(crop.idealMoistureMin) + " to " + Mathf.RoundToInt(crop.idealMoistureMax);
 
             if (tile.Moisture < crop.idealMoistureMin) text += "  <color=#FFB060>too dry</color>";
             else if (tile.Moisture > crop.idealMoistureMax) text += "  <color=#8EC9FF>too wet</color>";
+            return text;
+        }
 
-            string extra = "";
-            GameManager game = GameManager.Instance;
+        // companion bonus, season and frost: what speeds up, slows down or threatens this plant
+        private static string GrowthNotes(SoilTile tile, Plant plant)
+        {
+            if (plant.IsDead) return "";
+
+            CropData crop = plant.Data;
+            string notes = "";
             GardenGrid grid = tile.GetComponentInParent<GardenGrid>();
-            if (grid != null && grid.HasCompanionNear(tile)) extra += "<color=#9CE07A>companion bonus</color>  ";
+            if (grid != null && grid.HasCompanionNear(tile)) notes += "<color=#9CE07A>companion bonus</color>  ";
+
+            GameManager game = GameManager.Instance;
             if (game != null && game.CurrentLevel != null && !plant.IsReady)
             {
                 float rate = SeasonRules.GrowthRate(crop, game.CurrentSeason);
-                if (rate <= 0f) extra += "<color=#9FD3FF>no growth in " + SeasonRules.GetLabel(game.CurrentSeason).ToLower() + "</color>  ";
-                else if (rate < 1f) extra += "<color=#FFCC55>out of season, grows slowly</color>  ";
+                if (rate <= 0f) notes += "<color=#9FD3FF>no growth in " + SeasonRules.GetLabel(game.CurrentSeason).ToLower() + "</color>  ";
+                else if (rate < 1f) notes += "<color=#FFCC55>out of season, grows slowly</color>  ";
             }
-            if (!crop.frostHardy && !tile.HasFleece) extra += "<alpha=#AA>tender to frost";
-            if (extra.Length > 0) text += "\n" + extra;
-            return text;
+            if (!crop.frostHardy && !tile.HasFleece) notes += "<alpha=#AA>tender to frost";
+            return notes;
         }
 
         private void Show(string message)

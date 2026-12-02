@@ -12,7 +12,12 @@ namespace GardenWise
 
         public static Season Next(Season season)
         {
-            return (Season)(((int)season + 1) % 4);
+            return Advance(season, 1);
+        }
+
+        public static Season Advance(Season season, int steps)
+        {
+            return (Season)(((int)season + steps) % 4);
         }
 
         // 1 = one day of growth per good night

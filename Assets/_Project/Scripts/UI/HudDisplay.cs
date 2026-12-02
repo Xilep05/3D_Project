@@ -10,19 +10,29 @@ namespace GardenWise
         [SerializeField] private TMP_Text waterText;
         [SerializeField] private TMP_Text toolText;
 
-        [Header("Scene reference (owner 4)")]
+        [Header("Scene references (owners 3 and 4), the tool belt is found automatically if empty")]
         [SerializeField] private WaterManager water;
+        [SerializeField] private ToolBelt toolBelt;
+
+        private void Awake()
+        {
+            if (toolBelt == null) toolBelt = FindAnyObjectByType<ToolBelt>();
+        }
 
         private void OnEnable()
         {
             GameEvents.DayStarted += HandleDayStarted;
             GameEvents.WaterUsed += HandleWaterUsed;
+            if (toolBelt == null) return;
+            toolBelt.Changed += HandleToolChanged;
+            HandleToolChanged(toolBelt);
         }
 
         private void OnDisable()
         {
             GameEvents.DayStarted -= HandleDayStarted;
             GameEvents.WaterUsed -= HandleWaterUsed;
+            if (toolBelt != null) toolBelt.Changed -= HandleToolChanged;
         }
 
         private void HandleDayStarted(int day)
@@ -46,10 +56,14 @@ namespace GardenWise
             waterText.text = "Barrel: " + Mathf.RoundToInt(water.BarrelLitres) + " / " + Mathf.RoundToInt(water.BarrelCapacity) + " L";
         }
 
-        // called when the player takes another tool (owner 3)
+        private void HandleToolChanged(ToolBelt belt)
+        {
+            ShowTool(belt.GetLabel());
+        }
+
         public void ShowTool(string toolName)
         {
-            toolText.text = "Tool: " + toolName;
+            if (toolText != null) toolText.text = "Tool: " + toolName;
         }
     }
 }
