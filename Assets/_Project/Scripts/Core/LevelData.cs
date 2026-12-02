@@ -42,8 +42,7 @@ namespace GardenWise
         public Season GetSeason(int day)
         {
             if (daysPerSeason <= 0) return season;
-            int steps = Mathf.Max(0, day - 1) / daysPerSeason;
-            return (Season)(((int)season + steps) % 4);
+            return SeasonRules.Advance(season, Mathf.Max(0, day - 1) / daysPerSeason);
         }
     }
 }

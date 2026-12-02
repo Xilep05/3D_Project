@@ -165,7 +165,7 @@ namespace GardenWise
                 hints.Add(new GardenTip("<color=#9FD3FF>Frost tonight!</color> Cover " + Names(atRisk) + " with a frost fleece (" + KeyBindings.GetToolKey(GardenTool.FrostFleece) + ").",
                     GardenTool.FrostFleece, atRisk));
             if (ready.Count > 0)
-                hints.Add(new GardenTip(Names(ready) + (ready.Count > 1 ? " are" : " is") + " ready: pick with the basket (" + KeyBindings.GetToolKey(GardenTool.HarvestBasket) + ") before it is too late.",
+                hints.Add(new GardenTip(NamesAre(ready) + " ready: pick with the basket (" + KeyBindings.GetToolKey(GardenTool.HarvestBasket) + ") before it is too late.",
                     GardenTool.HarvestBasket, ready));
             if (today == WeatherType.HeatWave && unmulched > 0)
                 hints.Add(new GardenTip("<color=#FFB060>Heat wave:</color> without mulch (" + KeyBindings.GetToolKey(GardenTool.Mulch) + ") half of each pour evaporates and the soil dries twice as fast.",
@@ -173,10 +173,10 @@ namespace GardenWise
             if (today == WeatherType.Rainy)
                 hints.Add(new GardenTip("<color=#8EC9FF>Rain tonight:</color> it will water the garden and fill the barrel. Save your water today."));
             if (dry.Count > 0 && today != WeatherType.Rainy)
-                hints.Add(new GardenTip(Names(dry) + (dry.Count > 1 ? " are" : " is") + " too dry: water now (" + KeyBindings.GetToolKey(GardenTool.WateringCan) + ").",
+                hints.Add(new GardenTip(NamesAre(dry) + " too dry: water now (" + KeyBindings.GetToolKey(GardenTool.WateringCan) + ").",
                     GardenTool.WateringCan, dry));
             if (wet.Count > 0)
-                hints.Add(new GardenTip(Names(wet) + (wet.Count > 1 ? " are" : " is") + " too wet: stop watering, roots can rot."));
+                hints.Add(new GardenTip(NamesAre(wet) + " too wet: stop watering, roots can rot."));
             if (tomorrow == WeatherType.Frost && atRisk.Count > 0 && today != WeatherType.Frost)
                 hints.Add(new GardenTip("Frost is forecast tomorrow: keep a fleece ready for " + Names(atRisk) + "."));
             if (water != null && water.BarrelLitres < water.LitresPerPour && !water.TapAllowed)
@@ -204,14 +204,26 @@ namespace GardenWise
         // "Tomato, Basil and Lettuce" (each name once)
         private static string Names(List<SoilTile> tiles)
         {
+            List<string> unique = Unique(tiles);
+            if (unique.Count == 1) return unique[0];
+            return string.Join(", ", unique.GetRange(0, unique.Count - 1)) + " and " + unique[unique.Count - 1];
+        }
+
+        // "Tomato is" / "Tomato and Basil are"
+        private static string NamesAre(List<SoilTile> tiles)
+        {
+            return Names(tiles) + (Unique(tiles).Count > 1 ? " are" : " is");
+        }
+
+        private static List<string> Unique(List<SoilTile> tiles)
+        {
             List<string> unique = new List<string>();
             foreach (SoilTile tile in tiles)
             {
                 string name = tile.CurrentPlant.Data.cropName;
                 if (!unique.Contains(name)) unique.Add(name);
             }
-            if (unique.Count == 1) return unique[0];
-            return string.Join(", ", unique.GetRange(0, unique.Count - 1)) + " and " + unique[unique.Count - 1];
+            return unique;
         }
     }
 }

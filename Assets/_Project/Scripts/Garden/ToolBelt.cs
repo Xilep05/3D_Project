@@ -14,9 +14,6 @@ namespace GardenWise
         [SerializeField] private int fallbackDripKits = 3;
         [SerializeField] private int fallbackFleeces = 3;
 
-        [Header("Optional: HUD of owner 6, shows the tool name")]
-        [SerializeField] private HudDisplay hud;
-
         private CropData[] seeds = new CropData[0];
         private int seedIndex;
 
@@ -43,7 +40,7 @@ namespace GardenWise
             get { return Enum.GetValues(typeof(GardenTool)).Length; }
         }
 
-        // raised every time the tool, the seed, the water source or a supply count changes
+        // raised every time the tool, the seed, the water source or a supply count changes (HUD, hotbar, guide)
         public event Action<ToolBelt> Changed;
 
         private void OnEnable()
@@ -225,8 +222,7 @@ namespace GardenWise
 
         private void Notify()
         {
-            if (hud != null) hud.ShowTool(GetLabel());
-            if (Changed != null) Changed(this);
+            Changed?.Invoke(this);
         }
     }
 }

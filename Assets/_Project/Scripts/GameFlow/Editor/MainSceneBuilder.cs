@@ -6,6 +6,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using Object = UnityEngine.Object;
+using static GardenWise.BuilderTools;
 
 namespace GardenWise
 {
@@ -29,7 +30,6 @@ namespace GardenWise
         // free column of the HUD under the top bar, between Gaston's panel and the "Today" panel
         public const float HudColumnX = 130f;
         public const float HudColumnWidth = 740f;
-
 
         [MenuItem("GardenWise/Build Main Scene")]
         public static void Build()
@@ -87,13 +87,13 @@ namespace GardenWise
             if (barrel != null) SetReference(Find<RainBarrel>(barrel), "water", water);
             EnvironmentArt.DressBarrel(barrel);
             if (hud != null) SetReference(hud, "water", water);
-            if (toolBelt != null) SetReference(toolBelt, "hud", hud);
+            if (hud != null) SetReference(hud, "toolBelt", toolBelt);
             if (interactor != null) SetReference(interactor, "water", water);
 
             if (menu != null) SetObjectArray(menu, "levels", LoadLevels(missing));
 
             // HUD extras: weather board (owner 4), crosshair and interaction feedback (owner 3)
-            GameObject hudPanel = menu != null ? GetObjectField(menu, "hudPanel") as GameObject : null;
+            GameObject hudPanel = menu != null ? GetReference(menu, "hudPanel") as GameObject : null;
             if (hudPanel != null)
             {
                 AddWeatherBoard(hudPanel.transform, weather, missing);
@@ -114,7 +114,7 @@ namespace GardenWise
             // ---- VR: XR Origin of the XR Interaction Toolkit, used instead of the desktop player on the Quest ----
             AddVR(player, environment, missing);
 
-            if (Object.FindFirstObjectByType<EventSystem>() == null)
+            if (Object.FindAnyObjectByType<EventSystem>() == null)
             {
                 new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
             }
@@ -209,7 +209,7 @@ namespace GardenWise
 
             RectTransform pauseRoot = FullScreenChild("PauseMenu", canvas);
             PauseMenu pause = pauseRoot.gameObject.AddComponent<PauseMenu>();
-            SetReference(pause, "mainMenuPanel", GetObjectField(menu, "mainMenuPanel"));
+            SetReference(pause, "mainMenuPanel", GetReference(menu, "mainMenuPanel"));
             SetReference(pause, "guide", guide);
         }
 
@@ -394,46 +394,6 @@ namespace GardenWise
         private static T Find<T>(GameObject root) where T : Component
         {
             return root != null ? root.GetComponentInChildren<T>(true) : null;
-        }
-
-        private static void SetReference(Object target, string field, Object value)
-        {
-            if (target == null) return;
-
-            SerializedObject serialized = new SerializedObject(target);
-            SerializedProperty property = serialized.FindProperty(field);
-            if (property == null)
-            {
-                Debug.LogWarning("Field '" + field + "' not found on " + target.GetType().Name);
-                return;
-            }
-            property.objectReferenceValue = value;
-            serialized.ApplyModifiedPropertiesWithoutUndo();
-        }
-
-        private static Object GetObjectField(Object target, string field)
-        {
-            SerializedProperty property = new SerializedObject(target).FindProperty(field);
-            return property != null ? property.objectReferenceValue : null;
-        }
-
-        private static void SetBool(Object target, string field, bool value)
-        {
-            SerializedObject serialized = new SerializedObject(target);
-            serialized.FindProperty(field).boolValue = value;
-            serialized.ApplyModifiedPropertiesWithoutUndo();
-        }
-
-        private static void SetObjectArray(Object target, string field, Object[] values)
-        {
-            SerializedObject serialized = new SerializedObject(target);
-            SerializedProperty list = serialized.FindProperty(field);
-            list.arraySize = values.Length;
-            for (int i = 0; i < values.Length; i++)
-            {
-                list.GetArrayElementAtIndex(i).objectReferenceValue = values[i];
-            }
-            serialized.ApplyModifiedPropertiesWithoutUndo();
         }
     }
 }

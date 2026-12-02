@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace GardenWise
 {
-    // owner 2 - final view of a Plant (replaces PlantPlaceholderView from owner 3).
+    // owner 2 - view of a Plant.
     // Shows the model of the current stage taken from CropData.stageModels (Seed, Sprout, Young, Mature, Ready),
     // or a simple shape when the stage has no model.
     // Visual only: it READS Plant and never changes it (data / visual separation, Course 4 - Modularity).

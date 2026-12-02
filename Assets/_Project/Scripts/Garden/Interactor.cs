@@ -5,7 +5,7 @@ namespace GardenWise
 {
     // owner 3 - does what the tool in hand does on the soil tile being aimed at
     // (plant, water, mulch, harvest, compost, frost fleece, drip kit)
-    // no key or mouse is read here: DesktopInput gives a ray from the camera, the VR rig will give the controller ray
+    // no key or mouse is read here: DesktopInput gives a ray from the camera, XRGardenInput the controller ray
     public class Interactor : MonoBehaviour
     {
         [SerializeField] private ToolBelt toolBelt;
@@ -36,7 +36,7 @@ namespace GardenWise
         private void Awake()
         {
             if (toolBelt == null) toolBelt = GetComponent<ToolBelt>();
-            if (water == null) water = FindFirstObjectByType<WaterManager>();
+            if (water == null) water = FindAnyObjectByType<WaterManager>();
         }
 
         // updates what the player is aiming at: call it every frame with the camera ray (desktop) or the controller ray (VR)
@@ -114,7 +114,7 @@ namespace GardenWise
             if (seed == null) return Fail("No seed in the bag for this level");
             if (!tile.PlantCrop(seed)) return Fail("Nothing can be planted here (no plant prefab on the tile)");
 
-            if (Planted != null) Planted(tile);
+            Planted?.Invoke(tile);
             string message = "Planted " + seed.cropName + ". It likes a moisture of " + Mathf.RoundToInt(seed.idealMoistureMin) + " to " + Mathf.RoundToInt(seed.idealMoistureMax);
 
             GameManager game = GameManager.Instance;
@@ -147,7 +147,7 @@ namespace GardenWise
                 tile.AddWater(fallbackLitresPerPour);
             }
 
-            if (Watered != null) Watered(tile);
+            Watered?.Invoke(tile);
             string message = "Watered: moisture " + Mathf.RoundToInt(before) + " -> " + Mathf.RoundToInt(tile.Moisture);
             Plant plant = tile.CurrentPlant;
             if (plant != null && plant.Data != null && tile.Moisture > plant.Data.idealMoistureMax)
@@ -163,7 +163,7 @@ namespace GardenWise
             if (tile.HasMulch) return Fail("This tile already has mulch");
 
             tile.AddMulch();
-            if (Mulched != null) Mulched(tile);
+            Mulched?.Invoke(tile);
             Say("Mulch added: this soil now dries half as fast");
             return true;
         }
@@ -186,7 +186,7 @@ namespace GardenWise
             string cropName = plant.Data.cropName;
             float quality = plant.Harvest();
             tile.ClearPlant();
-            if (Harvested != null) Harvested(tile);
+            Harvested?.Invoke(tile);
 
             Say("Harvested " + cropName + ", quality " + Mathf.RoundToInt(quality * 100f) + " %");
             return true;
@@ -198,7 +198,7 @@ namespace GardenWise
             if (!toolBelt.UseCompost()) return Fail("No compost bag left in this level");
 
             tile.AddCompost();
-            if (Composted != null) Composted(tile);
+            Composted?.Invoke(tile);
             Say(tile.CurrentPlant != null
                 ? "Compost added: " + tile.CurrentPlant.Data.cropName + " grows faster and feels better"
                 : "Compost added: the next crop on this tile will grow faster");
@@ -212,7 +212,7 @@ namespace GardenWise
             {
                 tile.SetFleece(false);
                 toolBelt.ReturnFleece();
-                if (Covered != null) Covered(tile);
+                Covered?.Invoke(tile);
                 Say("Fleece taken off");
                 return true;
             }
@@ -220,7 +220,7 @@ namespace GardenWise
             if (!toolBelt.TakeFleece()) return Fail("No frost fleece left: take one off another tile first");
 
             tile.SetFleece(true);
-            if (Covered != null) Covered(tile);
+            Covered?.Invoke(tile);
             Say("Tile covered: frost will not hurt the plant tonight");
             return true;
         }
@@ -231,7 +231,7 @@ namespace GardenWise
             if (!toolBelt.UseDripKit()) return Fail("No drip kit left in this level");
 
             tile.InstallDrip();
-            if (DripInstalled != null) DripInstalled(tile);
+            DripInstalled?.Invoke(tile);
             Say("Drip line installed: each night it tops up this tile from the rain barrel, with no waste");
             return true;
         }
@@ -261,7 +261,7 @@ namespace GardenWise
 
         private void Say(string message)
         {
-            if (Message != null) Message(message);
+            Message?.Invoke(message);
         }
     }
 }

@@ -81,9 +81,7 @@ namespace GardenWise
             Health = Mathf.Min(Health + amount, Data.maxHealth);
         }
 
-        // returns the quality between 0 and 1
-        // FIX double harvest: before, IsReady stayed true after a harvest, so a second call
-        // raised the event again and the harvest was counted twice.
+        // returns the quality between 0 and 1; a plant is harvested (and scored) only once
         public float Harvest()
         {
             if (!IsReady || IsHarvested) return 0f;

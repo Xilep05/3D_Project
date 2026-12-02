@@ -42,3 +42,7 @@ crashlytics-build.properties
 # local AI models
 *.gguf
 *.gguf.meta
+
+# Gaston's voice and speech models (hundreds of MB, see README > Prerequisites)
+/Assets/StreamingAssets/Gardener/
+/Assets/StreamingAssets/Gardener.meta

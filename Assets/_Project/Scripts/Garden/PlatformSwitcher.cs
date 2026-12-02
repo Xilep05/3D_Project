@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.XR;
@@ -29,41 +30,37 @@ namespace GardenWise
         [SerializeField] private float followAngle = 40f;
 
         private Canvas[] panels = new Canvas[0];
-        private bool vr;
 
-        public bool IsVR
-        {
-            get { return vr; }
-        }
+        public bool IsVR { get; private set; }
 
         // menu GardenWise > VR > Simulate VR in Play Mode: VR without a headset, with the XR Device Simulator
         public const string SimulateVRPref = "GardenWise.SimulateVR";
 
         private void Awake()
         {
-            vr = XRSettings.isDeviceActive;
+            IsVR = XRSettings.isDeviceActive;
 #if UNITY_EDITOR
-            if (!vr && UnityEditor.EditorPrefs.GetBool(SimulateVRPref, false))
+            if (!IsVR && UnityEditor.EditorPrefs.GetBool(SimulateVRPref, false))
             {
-                vr = true;
+                IsVR = true;
                 SpawnDeviceSimulator();
             }
 #endif
 
-            if (xrOrigin != null) xrOrigin.SetActive(vr);
-            if (desktopCamera != null) desktopCamera.SetActive(!vr);
-            if (desktopBody != null) desktopBody.enabled = !vr;
+            if (xrOrigin != null) xrOrigin.SetActive(IsVR);
+            if (desktopCamera != null) desktopCamera.SetActive(!IsVR);
+            if (desktopBody != null) desktopBody.enabled = !IsVR;
             foreach (Behaviour behaviour in desktopOnly)
             {
-                if (behaviour != null) behaviour.enabled = !vr;
+                if (behaviour != null) behaviour.enabled = !IsVR;
             }
 
-            if (vr) SetupWorldSpaceUI();
+            if (IsVR) SetupWorldSpaceUI();
         }
 
         private void LateUpdate()
         {
-            if (!vr || xrHead == null) return;
+            if (!IsVR || xrHead == null) return;
 
             foreach (Canvas canvas in panels)
             {
@@ -84,8 +81,8 @@ namespace GardenWise
             Type raycaster = Type.GetType("UnityEngine.XR.Interaction.Toolkit.UI.TrackedDeviceGraphicRaycaster, Unity.XR.Interaction.Toolkit");
             Type xrModule = Type.GetType("UnityEngine.XR.Interaction.Toolkit.UI.XRUIInputModule, Unity.XR.Interaction.Toolkit");
 
-            System.Collections.Generic.List<Canvas> found = new System.Collections.Generic.List<Canvas>();
-            foreach (Canvas canvas in FindObjectsByType<Canvas>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            List<Canvas> found = new List<Canvas>();
+            foreach (Canvas canvas in FindObjectsByType<Canvas>(FindObjectsInactive.Include))
             {
                 if (!canvas.isRootCanvas || canvas.renderMode != RenderMode.ScreenSpaceOverlay) continue;
 
@@ -102,7 +99,7 @@ namespace GardenWise
             }
             panels = found.ToArray();
 
-            EventSystem events = FindFirstObjectByType<EventSystem>();
+            EventSystem events = FindAnyObjectByType<EventSystem>();
             if (events != null && xrModule != null && events.GetComponent(xrModule) == null)
             {
                 StandaloneInputModule standalone = events.GetComponent<StandaloneInputModule>();
@@ -117,7 +114,7 @@ namespace GardenWise
         private static void SpawnDeviceSimulator()
         {
             Type simulator = Type.GetType("UnityEngine.XR.Interaction.Toolkit.Inputs.Simulation.XRDeviceSimulator, Unity.XR.Interaction.Toolkit");
-            if (simulator != null && FindFirstObjectByType(simulator) != null) return;
+            if (simulator != null && FindAnyObjectByType(simulator) != null) return;
 
             foreach (string guid in UnityEditor.AssetDatabase.FindAssets("\"XR Device Simulator\" t:Prefab"))
             {

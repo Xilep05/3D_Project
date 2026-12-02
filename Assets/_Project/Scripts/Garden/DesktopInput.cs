@@ -43,8 +43,7 @@ namespace GardenWise
             if (!playing)
             {
                 if (cursorLocked) SetCursorLocked(false);
-                interactor.ClearAim();
-                player.Move(Vector2.zero);
+                StandStill();
                 wasPlaying = false;
                 return;
             }
@@ -58,8 +57,7 @@ namespace GardenWise
                 if (!typing) lockedBeforeTyping = cursorLocked;
                 typing = true;
                 if (cursorLocked) SetCursorLocked(false);
-                player.Move(Vector2.zero);
-                interactor.ClearAim();
+                StandStill();
                 return;
             }
 
@@ -75,8 +73,7 @@ namespace GardenWise
             if (GameUI.IsMenuOpen)
             {
                 if (cursorLocked) SetCursorLocked(false);
-                player.Move(Vector2.zero);
-                interactor.ClearAim();
+                StandStill();
                 reopenAfterMenu = true;
                 return;
             }
@@ -89,8 +86,7 @@ namespace GardenWise
 
             if (!cursorLocked)
             {
-                player.Move(Vector2.zero);
-                interactor.ClearAim();
+                StandStill();
                 // first click takes the mouse back, it does not use the tool (a click on the UI stays on the UI)
                 if (Input.GetMouseButtonDown(0) && !IsPointerOverUI()) SetCursorLocked(true);
                 return;
@@ -152,6 +148,12 @@ namespace GardenWise
             if (KeyBindings.IsHeld(GameAction.MoveBack) || Input.GetKey(KeyCode.DownArrow)) y -= 1f;
 
             return new Vector2(x, y);
+        }
+
+        private void StandStill()
+        {
+            player.Move(Vector2.zero);
+            interactor.ClearAim();
         }
 
         private static bool IsPlaying()

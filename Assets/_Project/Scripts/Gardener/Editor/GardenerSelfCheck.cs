@@ -1145,7 +1145,7 @@ namespace GardenWise
         // renders the canvas through the camera: works from the command line, where there is no Game view
         private static void Capture(string fileName)
         {
-            Canvas canvas = Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None).FirstOrDefault(found => found.isRootCanvas);
+            Canvas canvas = Object.FindObjectsByType<Canvas>().FirstOrDefault(found => found.isRootCanvas);
             Camera camera = Camera.main != null ? Camera.main : Object.FindAnyObjectByType<Camera>();
             if (canvas == null || camera == null) return;
 
@@ -1223,7 +1223,7 @@ namespace GardenWise
             Stop();
 
             // the local model may still be warming up: stop it before the editor closes under it
-            foreach (GardenerDialogue dialogue in Object.FindObjectsByType<GardenerDialogue>(FindObjectsSortMode.None)) dialogue.StopLocalModel();
+            foreach (GardenerDialogue dialogue in Object.FindObjectsByType<GardenerDialogue>()) dialogue.StopLocalModel();
 
             if (failures.Count == 0)
             {

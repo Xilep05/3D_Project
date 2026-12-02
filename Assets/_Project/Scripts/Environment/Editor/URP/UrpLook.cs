@@ -32,12 +32,12 @@ namespace GardenWise
             ConfigurePipeline();
 
             VolumeProfile profile = GetProfile();
-            Volume volume = Object.FindFirstObjectByType<Volume>();
+            Volume volume = Object.FindAnyObjectByType<Volume>();
             if (volume == null) volume = new GameObject("Global Volume").AddComponent<Volume>();
             volume.isGlobal = true;
             volume.sharedProfile = profile;
 
-            foreach (Camera camera in Object.FindObjectsByType<Camera>(FindObjectsSortMode.None))
+            foreach (Camera camera in Object.FindObjectsByType<Camera>())
             {
                 UniversalAdditionalCameraData data = camera.GetUniversalAdditionalCameraData();
                 data.renderPostProcessing = !IsQuest();

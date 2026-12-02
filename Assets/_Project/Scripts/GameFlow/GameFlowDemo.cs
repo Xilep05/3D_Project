@@ -91,14 +91,14 @@ namespace GardenWise
 
             LevelData level = gameManager.CurrentLevel;
             string details = state != GameState.Menu && level != null
-                ? "\n" + level.levelName + " - Jour " + gameManager.CurrentDay + " / " + level.numberOfDays
+                ? "\n" + level.levelName + " - Day " + gameManager.CurrentDay + " / " + level.numberOfDays
                 : "";
             if (statusText != null) statusText.text = "State: " + state + details;
             if (instructionText == null) return;
             switch (state)
             {
                 case GameState.LevelIntro:
-                    instructionText.text = level != null ? level.introText : "Choisir un niveau.";
+                    instructionText.text = level != null ? level.introText : "Pick a level.";
                     break;
                 case GameState.Playing:
                     instructionText.text = "End day moves on by one day. After the last day: Results.";

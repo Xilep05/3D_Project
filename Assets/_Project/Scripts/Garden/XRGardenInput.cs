@@ -79,7 +79,7 @@ namespace GardenWise
         private void OnDestroy()
         {
 #if ENABLE_INPUT_SYSTEM
-            foreach (InputAction action in new[] { useTool, nextTool, toolOption, pause, guide, hints })
+            foreach (InputAction action in AllActions())
             {
                 if (action != null) action.Dispose();
             }
@@ -95,10 +95,10 @@ namespace GardenWise
 
             GameManager game = GameManager.Instance;
             bool playing = game == null || game.IsPlaying;
-            bool pointingAtUI = rightController != null && PointsAtButton(new Ray(rightController.position, rightController.forward));
+            Ray ray = rightController != null ? new Ray(rightController.position, rightController.forward) : default;
 
             // menu open, intro / results screen, or the ray is on a button: the trigger clicks the UI, not the garden
-            if (!playing || GameUI.IsMenuOpen || pointingAtUI || rightController == null || interactor == null)
+            if (!playing || GameUI.IsMenuOpen || rightController == null || interactor == null || PointsAtButton(ray))
             {
                 if (interactor != null) interactor.ClearAim();
                 if (pointer != null) pointer.enabled = false;
@@ -108,7 +108,6 @@ namespace GardenWise
 
             if (hintsPressed) GameUI.RequestHints();
 
-            Ray ray = new Ray(rightController.position, rightController.forward);
             interactor.Aim(ray);
             DrawPointer(ray);
 
@@ -179,9 +178,14 @@ namespace GardenWise
             return action;
         }
 
+        private InputAction[] AllActions()
+        {
+            return new[] { useTool, nextTool, toolOption, pause, guide, hints };
+        }
+
         private void SetActions(bool on)
         {
-            foreach (InputAction action in new[] { useTool, nextTool, toolOption, pause, guide, hints })
+            foreach (InputAction action in AllActions())
             {
                 if (action == null) continue;
                 if (on) action.Enable();

@@ -33,9 +33,10 @@ Demo for 18 Nov (2 min): plant a radish and a lettuce, water them from the barre
 | `SoilTile`, `GardenGrid` | one soil square (moisture, mulch, compost, fleece, drip, plant, highlight) and the 3x3 grid (neighbours for companion planting) |
 | `DayBell` | rings and calls `GameManager.EndDay()` |
 | `GardenTool` | enum of the 7 tools |
-| `PlantPlaceholderView`, `GardenTestControls` | test only |
+| `XRGardenInput`, `PlatformSwitcher` | Meta Quest controls and the desktop / VR switch (see `Docs/VR_Setup.md`) |
+| `GardenTestControls` | test only |
 
-**Input separate from interaction:** for the VR version, `DesktopInput` and `PlayerController` are replaced by the XR Origin (teleport for Léa, who gets motion sick). The XR rig calls the same methods: `interactor.Aim(controllerRay)` and `interactor.UseCurrentTool()`, or `interactor.UseTool(GardenTool.WateringCan, tile)` when a grabbed can is poured on a tile. `ToolBelt`, `Interactor` and `SoilTile` do not change.
+**Input separate from interaction:** in VR, `DesktopInput` and `PlayerController` are replaced by the XR Origin (teleport for Léa, who gets motion sick) and `XRGardenInput` calls the same methods: `interactor.Aim(controllerRay)` and `interactor.UseCurrentTool()`, or `interactor.UseTool(GardenTool.WateringCan, tile)` when a grabbed can is poured on a tile. `ToolBelt`, `Interactor` and `SoilTile` do not change.
 
 **New level, fresh garden:** on `LevelIntro`, `GardenGrid` resets every tile (no plant, no mulch, compost, fleece or drip, moisture 50) and `PlayerController` goes back to its start position. `InteractionFeedback` shows the crosshair, the tile aimed at and the last action in the HUD of the Main scene.
 
@@ -44,9 +45,9 @@ Demo for 18 Nov (2 min): plant a radish and a lettuce, water them from the barre
 ## How the other systems use it
 
 - **Game flow (owner 1):** in the Main scene, drag `Player`, `Garden_3x3` and `DayBell`, and assign `Garden_3x3` to the GameManager's `garden` field. The bell calls `GameManager.Instance.EndDay()`. The player only moves and acts while the state is `Playing`; in the menus and on the results screen the mouse is free.
-- **Plants (owner 2):** `Garden_3x3` uses `Plant_Placeholder` as the plant prefab of its 9 tiles. When your plant prefab (with `PlantVisual`) is ready, put it in the `plantPrefab` field of the tiles of `Garden_3x3` and the placeholder can be deleted. The seeds come from `LevelData.allowedCrops`.
+- **Plants (owner 2):** the 9 tiles of `Garden_3x3` use `Prefabs/Plants/Plant.prefab` (`Plant` + `PlantVisual`). `Prefabs/Garden/Plant_Placeholder.prefab` has the same components with a plain cylinder and is only used by the `Test_plant` scene. The seeds come from `LevelData.allowedCrops`.
 - **Water (owner 4):** one click with the can = `water.WaterTile(tile, source)`. This branch is built on `feature/water`: **merge PR #1 first**. The tiles use `MoistureTint`.
-- **UI (owner 6):** in the Main scene, drag the `HudDisplay` into the `hud` field of the Player's `ToolBelt`: it then calls `hud.ShowTool(name)` every time the tool changes. `ToolBelt.Changed` is also available.
+- **UI (owner 6):** `HudDisplay`, `ToolHotbar` and `GardenGuide` listen to `ToolBelt.Changed` (the HUD finds the `ToolBelt` itself, or set its `toolBelt` field). The garden code never calls the UI.
 - **Gaston (owner 5):** `interactor.TargetTile` gives the tile the player looks at, if Gaston should talk about it.
 
 New tools, crops and seasons: see `Docs/Seasons_Tools_and_Options.md`.
