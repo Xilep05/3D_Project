@@ -38,18 +38,25 @@ namespace GardenWise
         [Tooltip("In the editor, keeps the last recording in Logs/GardenerLastRecording.wav to hear what the microphone really caught.")]
         [SerializeField] private bool keepLastRecording = true;
 
-        [Header("Speaking (Pocket TTS, by Kyutai)")]
-        [Tooltip("Folder in StreamingAssets with lm_main.int8.onnx, lm_flow.int8.onnx, encoder.onnx, decoder.int8.onnx...")]
-        [SerializeField] private string speakFolder = "Gardener/tts-pocket";
+        [Header("Speaking: Supertonic 2 (fast), or Pocket TTS (copies a recorded voice, slower)")]
+        [Tooltip("Folder in StreamingAssets. Supertonic: voice.bin, tts.json, *.int8.onnx. Pocket TTS: lm_main.int8.onnx, lm_flow.int8.onnx... " +
+                 "When it is missing, Gardener/tts-pocket is tried.")]
+        [SerializeField] private string speakFolder = "Gardener/tts-supertonic";
         [SerializeField] private bool speakReplies = true;
-        [Tooltip("Gaston speaks with the voice of this short recording (about 10 s of one person talking). " +
-                 "Drag another clip here to change his voice.")]
+        [Tooltip("Supertonic: which of its voices Gaston uses (0 to 9; the self-check GARDENER_CHECK=voices saves them all in Logs/GardenerVoices).")]
+        [SerializeField] private int speakerId = 6;
+        [Tooltip("Supertonic: 1 = normal speed.")]
+        [Range(0.7f, 1.4f)] [SerializeField] private float speakingSpeed = 1.05f;
+        [Tooltip("Supertonic: more steps = a cleaner voice, a little slower to prepare.")]
+        [Range(2, 10)] [SerializeField] private int qualitySteps = 10;
+        [Tooltip("Pocket TTS only: Gaston speaks with the voice of this short recording (about 10 s of one person talking).")]
         [SerializeField] private AudioClip voiceSample;
         [Tooltip("How lively the voice is. Low = flat but steady, high = more intonation, sometimes a strange word.")]
         [Range(0.4f, 1.2f)] [SerializeField] private float liveliness = 0.7f;
         [Tooltip("1 = the natural pauses of the voice. Lower = shorter pauses, faster delivery.")]
         [Range(0.2f, 1f)] [SerializeField] private float pauses = 1f;
-        [Tooltip("How many sentences Gaston prepares in one go. 1 = he starts talking sooner, more = the reply flows better.")]
+        [Tooltip("Pocket TTS only: how many sentences Gaston prepares in one go. 1 = he starts talking sooner, more = the reply flows better. " +
+                 "Supertonic always says the whole reply in one go.")]
         [Range(1, 4)] [SerializeField] private int sentencesTogether = 1;
 
         public VoiceState State { get; private set; }
@@ -69,7 +76,21 @@ namespace GardenWise
 
         public bool CanSpeak
         {
-            get { return tts != null && sampleAudio != null; }
+            get { return tts != null && (supertonic || sampleAudio != null); }
+        }
+
+        // Supertonic has its own voices (speakerId); Pocket TTS copies voiceSample
+        public bool UsesBuiltInVoices
+        {
+            get { return supertonic; }
+        }
+
+        public int VoiceCount { get; private set; }
+
+        public int SpeakerId
+        {
+            get { return speakerId; }
+            set { speakerId = value; }
         }
 
         public bool IsSpeaking
@@ -102,6 +123,8 @@ namespace GardenWise
         private OfflineRecognizer recognizer;
         private OfflineTts tts;
         private float[] sampleAudio;
+        private bool supertonic;
+        private string speechLanguage = "fr";
         private int sampleRate;
         private AudioClip recording;
         private AudioClip playingClip;
@@ -179,15 +202,21 @@ namespace GardenWise
             try
             {
                 PreloadOnnxRuntime();
+                speechLanguage = language;
+
+                // the fast voice first; the old Pocket TTS folder still works on a computer that only has it
+                if (!Directory.Exists(speakPath)) speakPath = Path.Combine(Application.streamingAssetsPath, "Gardener/tts-pocket");
 
                 if (Directory.Exists(speakPath))
                 {
+                    supertonic = File.Exists(Path.Combine(speakPath, "voice.bin"));
                     OfflineTts loaded = await Task.Run(() => CreateTts(speakPath));
                     if (destroyed) loaded.Dispose();
                     else
                     {
                         tts = loaded;
                         SpeechSampleRate = loaded.SampleRate;
+                        VoiceCount = supertonic ? loaded.NumSpeakers : 1;
                     }
                 }
                 else problem += " No speaking model in " + speakPath + ".";
@@ -207,11 +236,11 @@ namespace GardenWise
             }
 
             if (destroyed) return;
-            if (tts != null && sampleAudio == null) problem += " No voice sample on GardenerVoice: Gaston cannot speak.";
+            if (tts != null && !supertonic && sampleAudio == null) problem += " No voice sample on GardenerVoice: Gaston cannot speak.";
             if (OpenedFromUnityHub) problem += " " + PermissionHint;
 
             ModelsLoaded = true;
-            Status = "speaking " + (CanSpeak ? "ready (" + speakFolder + ")" : "off") +
+            Status = "speaking " + (CanSpeak ? "ready (" + Path.GetFileName(speakPath) + (supertonic ? ", voice " + speakerId + " of " + VoiceCount : "") + ")" : "off") +
                      ", listening " + (recognizer != null ? "ready (" + listenFolder + ")" : "off") +
                      ", microphones: " + Microphone.devices.Length + " (" + string.Join(", ", Microphone.devices) + "), listens with " + (Device ?? "the default one") +
                      " (loaded in " + (Time.realtimeSinceStartup - start).ToString("0.0") + " s)" + problem;
@@ -226,7 +255,20 @@ namespace GardenWise
             config.Model.NumThreads = threads;
             config.Model.Provider = "cpu";
 
-            // no built-in voice: the model copies the voice of the sample given with each sentence
+            if (File.Exists(Path.Combine(folder, "voice.bin")))
+            {
+                // Supertonic 2 (Supertone): about 50 times faster than real time, its own voices, French included
+                config.Model.Supertonic.DurationPredictor = Path.Combine(folder, "duration_predictor.int8.onnx");
+                config.Model.Supertonic.TextEncoder = Path.Combine(folder, "text_encoder.int8.onnx");
+                config.Model.Supertonic.VectorEstimator = Path.Combine(folder, "vector_estimator.int8.onnx");
+                config.Model.Supertonic.Vocoder = Path.Combine(folder, "vocoder.int8.onnx");
+                config.Model.Supertonic.TtsJson = Path.Combine(folder, "tts.json");
+                config.Model.Supertonic.UnicodeIndexer = Path.Combine(folder, "unicode_indexer.bin");
+                config.Model.Supertonic.VoiceStyle = Path.Combine(folder, "voice.bin");
+                return new OfflineTts(config);
+            }
+
+            // Pocket TTS: no built-in voice, the model copies the voice of the sample given with each sentence
             config.Model.Pocket.LmFlow = Path.Combine(folder, "lm_flow.int8.onnx");
             config.Model.Pocket.LmMain = Path.Combine(folder, "lm_main.int8.onnx");
             config.Model.Pocket.Encoder = Path.Combine(folder, "encoder.onnx");
@@ -289,13 +331,13 @@ namespace GardenWise
 
             if (recognizer == null)
             {
-                LastProblem = Say("Mes oreilles ne sont pas prêtes. Écris-moi ta question !", "My ears are not ready. Type your question!");
+                LastProblem = Say("Mes oreilles ne sont pas prêtes : le modèle d'écoute manque sur cet ordinateur.", "My ears are not ready: the listening model is missing on this computer.");
                 return;
             }
 
             if (Microphone.devices.Length == 0)
             {
-                LastProblem = Say("Je ne trouve pas de micro. Écris-moi ta question !", "I can't find a microphone. Type your question!");
+                LastProblem = Say("Je ne trouve pas de micro. Branche-en un et réessaie !", "I can't find a microphone. Plug one in and try again!");
                 return;
             }
 
@@ -310,8 +352,8 @@ namespace GardenWise
                                  string.Join(", ", Microphone.devices) + "). " + PermissionHint);
                 if (recording != null) Destroy(recording);
                 recording = null;
-                LastProblem = Say("Mon micro ne démarre pas. Vérifie qu'il est autorisé, ou écris-moi ta question !",
-                    "My microphone won't start. Check that it is allowed, or type your question!");
+                LastProblem = Say("Mon micro ne démarre pas. Vérifie qu'il est autorisé dans les réglages de l'ordinateur !",
+                    "My microphone won't start. Check that it is allowed in the computer settings!");
                 return;
             }
 
@@ -402,14 +444,14 @@ namespace GardenWise
                 LastProblem = OpenedFromUnityHub
                     ? Say("Mon micro ne reçoit aucun son : Unity a été ouvert par Unity Hub, qui n'a pas accès au micro sur Mac. Ouvre Unity sans le Hub !",
                         "My microphone gets no sound: Unity was opened from Unity Hub, which has no microphone access on a Mac. Open Unity without the Hub!")
-                    : Say("Mon micro ne reçoit aucun son. Vérifie qu'il est autorisé, ou écris-moi ta question !",
-                        "My microphone gets no sound. Check that it is allowed, or type your question!");
+                    : Say("Mon micro ne reçoit aucun son. Vérifie qu'il est autorisé dans les réglages de l'ordinateur !",
+                        "My microphone gets no sound. Check that it is allowed in the computer settings!");
                 return;
             }
 
             if (string.IsNullOrWhiteSpace(text))
             {
-                LastProblem = Say("Je n'ai rien entendu. Réessaie en parlant plus près du micro !", "I heard nothing. Try again, closer to the microphone!");
+                LastProblem = Say("Je n'ai pas compris ce que tu as dit. Répète en parlant un peu plus près du micro !", "I didn't understand what you said. Say it again, a bit closer to the microphone!");
                 return;
             }
 
@@ -557,6 +599,33 @@ namespace GardenWise
             int referenceRate = sampleRate;
             float chosenPauses = pauses;
             string chosenLiveliness = liveliness.ToString("0.00", CultureInfo.InvariantCulture);
+            int voice = speakerId;
+            float speed = speakingSpeed;
+            int steps = qualitySteps;
+            string lang = speechLanguage;
+
+            if (supertonic)
+            {
+                return Task.Run(() =>
+                {
+                    lock (speakLock)
+                    {
+                        if (tts == null) return null;
+
+                        OfflineTtsGenerationConfig config = new OfflineTtsGenerationConfig();
+                        config.Sid = Mathf.Clamp(voice, 0, Mathf.Max(0, VoiceCount - 1));
+                        config.Speed = speed;
+                        config.NumSteps = steps;
+                        config.SilenceScale = chosenPauses * 0.2f;
+                        config.Extra["lang"] = lang;
+
+                        OfflineTtsGeneratedAudio audio = tts.GenerateWithConfig(text, config, KeepGoing);
+                        float[] samples = audio.Samples;
+                        audio.Dispose();
+                        return samples;
+                    }
+                });
+            }
 
             return Task.Run(() =>
             {
@@ -596,7 +665,9 @@ namespace GardenWise
         private int FindBreathEnd(string text, int from, bool final)
         {
             int end = from;
-            for (int count = 0; count < sentencesTogether || end - from < 40; count++)
+            // Supertonic is fast enough to say the whole reply in one breath: the intonation flows across the sentences
+            int together = supertonic ? 8 : sentencesTogether;
+            for (int count = 0; count < together || end - from < 40; count++)
             {
                 int next = FindSentenceEnd(text, end, final);
                 if (next < 0) return -1;

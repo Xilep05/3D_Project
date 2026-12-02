@@ -150,15 +150,15 @@ namespace GardenWise
             WeatherType tomorrow = weather != null ? weather.Tomorrow : WeatherType.Sunny;
 
             if (today == WeatherType.Frost && atRisk.Count > 0)
-                hints.Add("<color=#9FD3FF>Frost tonight!</color> Cover " + Names(atRisk) + " with a frost fleece (6).");
+                hints.Add("<color=#9FD3FF>Frost tonight!</color> Cover " + Names(atRisk) + " with a frost fleece (" + KeyBindings.GetToolKey(GardenTool.FrostFleece) + ").");
             if (ready.Count > 0)
-                hints.Add(NamesAre(ready) + " ready: pick with the basket (4) before it is too late.");
+                hints.Add(NamesAre(ready) + " ready: pick with the basket (" + KeyBindings.GetToolKey(GardenTool.HarvestBasket) + ") before it is too late.");
             if (today == WeatherType.HeatWave && unmulched > 0)
-                hints.Add("<color=#FFB060>Heat wave:</color> without mulch (3) half of each pour evaporates and the soil dries twice as fast.");
+                hints.Add("<color=#FFB060>Heat wave:</color> without mulch (" + KeyBindings.GetToolKey(GardenTool.Mulch) + ") half of each pour evaporates and the soil dries twice as fast.");
             if (today == WeatherType.Rainy)
                 hints.Add("<color=#8EC9FF>Rain tonight:</color> it will water the garden and fill the barrel. Save your water today.");
             if (dry.Count > 0 && today != WeatherType.Rainy)
-                hints.Add(NamesAre(dry) + " too dry: water now (2).");
+                hints.Add(NamesAre(dry) + " too dry: water now (" + KeyBindings.GetToolKey(GardenTool.WateringCan) + ").");
             if (wet.Count > 0)
                 hints.Add(NamesAre(wet) + " too wet: stop watering, roots can rot.");
             if (tomorrow == WeatherType.Frost && atRisk.Count > 0 && today != WeatherType.Frost)
@@ -166,9 +166,10 @@ namespace GardenWise
             if (water != null && water.BarrelLitres < water.LitresPerPour && !water.TapAllowed)
                 hints.Add("The barrel is empty and the tap is closed: mulch and drip lines make every drop count.");
             if (dead > 0)
-                hints.Add("Clear dead plants with the basket (4) to free the tile.");
+                hints.Add("Clear dead plants with the basket (" + KeyBindings.GetToolKey(GardenTool.HarvestBasket) + ") to free the tile.");
             if (garden != null && CountEmpty() == garden.Tiles.Count && game.CurrentDay <= 2)
-                hints.Add("Start by sowing (1). Plant friends side by side: they grow faster. Tab opens the garden guide.");
+                hints.Add("Start by sowing (" + KeyBindings.GetToolKey(GardenTool.SeedBag) + "). Plant friends side by side: they grow faster. " +
+                          KeyBindings.GetKeyName(GameAction.GardenGuide) + " opens the garden guide.");
 
             return hints;
         }

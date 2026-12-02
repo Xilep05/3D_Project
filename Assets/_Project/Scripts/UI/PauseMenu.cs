@@ -7,6 +7,7 @@ namespace GardenWise
 {
     // Esc during a level: Resume / Garden guide / Options / Restart level / Main menu
     // the Options screen is also reachable from the main menu (button added next to Play and Quit)
+    // from the main menu only, Options also opens Controls to change the keys (ControlsMenu), not during a level
     public class PauseMenu : MonoBehaviour
     {
         [Tooltip("Main menu panel of the team UI: an Options button is added to it")]
@@ -16,6 +17,9 @@ namespace GardenWise
         private GameObject pauseScreen;
         private GameObject optionsScreen;
         private TextMeshProUGUI levelLine;
+        private TextMeshProUGUI guideLabel;
+        private Button controlsButton;
+        private ControlsMenu controls;
 
         private TextMeshProUGUI sensitivityValue;
         private TextMeshProUGUI invertValue;
@@ -31,7 +35,7 @@ namespace GardenWise
 
         public bool IsOpen
         {
-            get { return pauseScreen.activeSelf || optionsScreen.activeSelf; }
+            get { return pauseScreen.activeSelf || optionsScreen.activeSelf || (controls != null && controls.IsOpen); }
         }
 
         private void Awake()
@@ -39,6 +43,8 @@ namespace GardenWise
             BuildPauseScreen();
             BuildOptionsScreen();
             AddMainMenuButton();
+            controls = gameObject.AddComponent<ControlsMenu>();
+            controls.Closed += ShowOptionsAgain;
             pauseScreen.SetActive(false);
             optionsScreen.SetActive(false);
         }
@@ -85,6 +91,7 @@ namespace GardenWise
 
             levelLine.text = game.CurrentLevel.levelName + "  -  Day " + game.CurrentDay + " / " + game.CurrentLevel.numberOfDays +
                              "  -  " + SeasonRules.GetLabel(game.CurrentSeason);
+            guideLabel.text = "Garden guide (" + KeyBindings.GetKeyName(GameAction.GardenGuide) + ")";
             pauseScreen.SetActive(true);
             GameUI.MenuOpened();
         }
@@ -102,6 +109,21 @@ namespace GardenWise
             if (fromPause) pauseScreen.SetActive(false);
             else GameUI.MenuOpened();
 
+            // the keys are changed on the main menu only, never in the middle of a level (and not in the headset)
+            controlsButton.gameObject.SetActive(!fromPause && !Application.isMobilePlatform);
+
+            RefreshOptions();
+            optionsScreen.SetActive(true);
+        }
+
+        private void OpenControls()
+        {
+            optionsScreen.SetActive(false);
+            controls.Open();
+        }
+
+        private void ShowOptionsAgain()
+        {
             RefreshOptions();
             optionsScreen.SetActive(true);
         }
@@ -157,7 +179,7 @@ namespace GardenWise
             UIFactory.SetHeight(levelLine, 40f);
 
             AddMenuButton(window.transform, "Resume", Resume);
-            AddMenuButton(window.transform, "Garden guide (Tab)", OpenGuide);
+            guideLabel = AddMenuButton(window.transform, "Garden guide (Tab)", OpenGuide).GetComponentInChildren<TextMeshProUGUI>();
             AddMenuButton(window.transform, "Options", () => OpenOptions(true));
             AddMenuButton(window.transform, "Restart level", Restart);
             AddMenuButton(window.transform, "Main menu", QuitToMenu);
@@ -193,11 +215,13 @@ namespace GardenWise
 
             RectTransform buttons = UIFactory.CreateRect("Buttons", window.transform);
             UIFactory.SetHeight(buttons, 90f);
-            Button reset = UIFactory.CreateButton("Reset", buttons, "Default settings", new Vector2(330f, 72f), () => GameSettings.ResetToDefaults());
-            UIFactory.Place(reset.GetComponent<RectTransform>(), new Vector2(0f, 0.5f), new Vector2(20f, 0f), new Vector2(330f, 72f));
+            Button reset = UIFactory.CreateButton("Reset", buttons, "Default settings", new Vector2(260f, 72f), () => GameSettings.ResetToDefaults());
+            UIFactory.Place(reset.GetComponent<RectTransform>(), new Vector2(0f, 0.5f), new Vector2(20f, 0f), new Vector2(260f, 72f));
             reset.GetComponent<Image>().color = UIFactory.ButtonDark;
-            Button back = UIFactory.CreateButton("Back", buttons, "Back", new Vector2(330f, 72f), CloseOptions);
-            UIFactory.Place(back.GetComponent<RectTransform>(), new Vector2(1f, 0.5f), new Vector2(-20f, 0f), new Vector2(330f, 72f));
+            controlsButton = UIFactory.CreateButton("Controls", buttons, "Change keys", new Vector2(260f, 72f), OpenControls);
+            UIFactory.Place(controlsButton.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(260f, 72f));
+            Button back = UIFactory.CreateButton("Back", buttons, "Back", new Vector2(260f, 72f), CloseOptions);
+            UIFactory.Place(back.GetComponent<RectTransform>(), new Vector2(1f, 0.5f), new Vector2(-20f, 0f), new Vector2(260f, 72f));
 
             GameSettings.Changed += RefreshOptions;
         }
@@ -245,10 +269,11 @@ namespace GardenWise
             button.onClick.AddListener(() => OpenOptions(false));
         }
 
-        private static void AddMenuButton(Transform parent, string text, UnityAction action)
+        private static Button AddMenuButton(Transform parent, string text, UnityAction action)
         {
             Button button = UIFactory.CreateButton(text, parent, text, new Vector2(500f, 84f), action);
             UIFactory.SetHeight(button, 84f);
+            return button;
         }
 
         private static void AddSection(Transform parent, string text)
