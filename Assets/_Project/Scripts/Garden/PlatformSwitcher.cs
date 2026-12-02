@@ -26,10 +26,13 @@ namespace GardenWise
         [SerializeField] private float panelDistance = 1.8f;
         [SerializeField] private float panelScale = 0.0011f;
         [SerializeField] private float panelHeightOffset = -0.15f;
-        [Tooltip("The panels come back in front when the head turns more than this")]
-        [SerializeField] private float followAngle = 40f;
+        [Tooltip("The panels start following when the head turns more than this (degrees); smaller = follows sooner")]
+        [SerializeField] private float followDeadZone = 12f;
+        [Tooltip("How fast the panels glide back in front of the eyes")]
+        [SerializeField] private float followSpeed = 5f;
 
         private Canvas[] panels = new Canvas[0];
+        private readonly Dictionary<Transform, Pose> targets = new Dictionary<Transform, Pose>();
 
         public bool IsVR { get; private set; }
 
@@ -58,19 +61,39 @@ namespace GardenWise
             if (IsVR) SetupWorldSpaceUI();
         }
 
+        // the panels glide after the head: a small turn is ignored (no jitter), a bigger one brings them
+        // smoothly back in front, at eye height, so the HUD and the tool bar always stay in view
         private void LateUpdate()
         {
             if (!IsVR || xrHead == null) return;
+            Vector3 flatForward = Vector3.ProjectOnPlane(xrHead.forward, Vector3.up);
+            if (flatForward.sqrMagnitude < 0.01f) return;
+            flatForward.Normalize();
+            float blend = 1f - Mathf.Exp(-followSpeed * Time.unscaledDeltaTime);
 
             foreach (Canvas canvas in panels)
             {
                 if (canvas == null) continue;
-                Vector3 toPanel = canvas.transform.position - xrHead.position;
-                Vector3 flatForward = Vector3.ProjectOnPlane(xrHead.forward, Vector3.up).normalized;
-                if (Vector3.Angle(Vector3.ProjectOnPlane(toPanel, Vector3.up), flatForward) > followAngle || toPanel.magnitude > panelDistance * 2f)
+                Transform panel = canvas.transform;
+
+                Pose target;
+                if (!targets.TryGetValue(panel, out target)) target = InFront();
+                Vector3 toTarget = Vector3.ProjectOnPlane(target.position - xrHead.position, Vector3.up);
+                bool turnedAway = Vector3.Angle(toTarget, flatForward) > followDeadZone;
+                bool movedAway = Mathf.Abs(toTarget.magnitude - panelDistance) > 0.35f
+                    || Mathf.Abs(target.position.y - (xrHead.position.y + panelHeightOffset)) > 0.25f;
+                if (turnedAway || movedAway) target = InFront();
+                targets[panel] = target;
+
+                // after a teleport or a long walk: jump straight there instead of crossing the garden
+                if (Vector3.Distance(panel.position, target.position) > panelDistance * 2f)
                 {
-                    PlaceInFront(canvas.transform);
+                    panel.SetPositionAndRotation(target.position, target.rotation);
+                    continue;
                 }
+                panel.SetPositionAndRotation(
+                    Vector3.Lerp(panel.position, target.position, blend),
+                    Quaternion.Slerp(panel.rotation, target.rotation, blend));
             }
         }
 
@@ -132,13 +155,20 @@ namespace GardenWise
         }
 #endif
 
+        private Pose InFront()
+        {
+            Vector3 forward = Vector3.ProjectOnPlane(xrHead.forward, Vector3.up).normalized;
+            if (forward.sqrMagnitude < 0.01f) forward = Vector3.forward;
+            return new Pose(xrHead.position + forward * panelDistance + Vector3.up * panelHeightOffset,
+                Quaternion.LookRotation(forward, Vector3.up));
+        }
+
         private void PlaceInFront(Transform panel)
         {
             if (xrHead == null) return;
-            Vector3 forward = Vector3.ProjectOnPlane(xrHead.forward, Vector3.up).normalized;
-            if (forward.sqrMagnitude < 0.01f) forward = Vector3.forward;
-            panel.position = xrHead.position + forward * panelDistance + Vector3.up * panelHeightOffset;
-            panel.rotation = Quaternion.LookRotation(forward, Vector3.up);
+            Pose pose = InFront();
+            panel.SetPositionAndRotation(pose.position, pose.rotation);
+            targets[panel] = pose;
         }
     }
 }

@@ -106,21 +106,39 @@ namespace GardenWise
             EditorUtility.SetDirty(data);
         }
 
-        // switches SSAO on (PC) or off (Quest); adds it the same way as the "Add Renderer Feature" button if missing
+        // SSAO on the PC (added the same way as the "Add Renderer Feature" button), removed on the Quest
         private static void SetAmbientOcclusion(ScriptableRendererData data, bool enabled)
         {
             Type ssaoType = Type.GetType("UnityEngine.Rendering.Universal.ScreenSpaceAmbientOcclusion, Unity.RenderPipelines.Universal.Runtime");
             if (ssaoType == null) return;
 
-            foreach (ScriptableRendererFeature existing in data.rendererFeatures)
+            SerializedObject serialized = new SerializedObject(data);
+            SerializedProperty features = serialized.FindProperty("m_RendererFeatures");
+            SerializedProperty map = serialized.FindProperty("m_RendererFeatureMap");
+
+            for (int i = features.arraySize - 1; i >= 0; i--)
             {
-                if (existing != null && existing.GetType() == ssaoType)
+                ScriptableRendererFeature existing = features.GetArrayElementAtIndex(i).objectReferenceValue as ScriptableRendererFeature;
+                if (existing == null || existing.GetType() != ssaoType) continue;
+
+                if (enabled)
                 {
-                    existing.SetActive(enabled);
+                    existing.SetActive(true);
                     EditorUtility.SetDirty(existing);
-                    EditorUtility.SetDirty(data);
                     return;
                 }
+
+                // Quest: the feature is removed, not just switched off. A switched-off SSAO stays in the renderer
+                // but its shaders are stripped from the build, so URP fails to start on the headset (black screen)
+                features.GetArrayElementAtIndex(i).objectReferenceValue = null;
+                features.DeleteArrayElementAtIndex(i);
+                if (map != null && i < map.arraySize) map.DeleteArrayElementAtIndex(i);
+                serialized.ApplyModifiedProperties();
+                AssetDatabase.RemoveObjectFromAsset(existing);
+                Object.DestroyImmediate(existing, true);
+                EditorUtility.SetDirty(data);
+                AssetDatabase.SaveAssets();
+                serialized.Update();
             }
             if (!enabled) return;
 
@@ -132,9 +150,7 @@ namespace GardenWise
             long localId;
             AssetDatabase.TryGetGUIDAndLocalFileIdentifier(feature, out guid, out localId);
 
-            SerializedObject serialized = new SerializedObject(data);
-            SerializedProperty features = serialized.FindProperty("m_RendererFeatures");
-            SerializedProperty map = serialized.FindProperty("m_RendererFeatureMap");
+            serialized.Update();
             features.arraySize++;
             features.GetArrayElementAtIndex(features.arraySize - 1).objectReferenceValue = feature;
             if (map != null)
