@@ -94,8 +94,17 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GardenWise.ToolBelt
   fallbackSeeds:
-  - {fileID: 11400000, guid: c56d100eee8a34931979621fa7ddd0d3, type: 2}
-  - {fileID: 11400000, guid: 3a3c4c58f63cb49f096a1c2904f2ce4b, type: 2}
+  - {fileID: 11400000, guid: e8ae906cb9bb00f4da7a478a5c71fc5e, type: 2}
+  - {fileID: 11400000, guid: 4cd14615409755947a353262ec51745d, type: 2}
+  - {fileID: 11400000, guid: cf97e994b29e747bc8d6a7277f67dd57, type: 2}
+  - {fileID: 11400000, guid: 67044ec4ba00e41b0b84fa5da95c7078, type: 2}
+  - {fileID: 11400000, guid: b72e57c0af2d74677a2bc199b3ef3796, type: 2}
+  - {fileID: 11400000, guid: 0ea9f9670046849e78ab68df5faaf93c, type: 2}
+  - {fileID: 11400000, guid: a0efe9c4a727f4cb1be38066b11e3a08, type: 2}
+  - {fileID: 11400000, guid: b3d709bcbe8c44f1184e1c6965853032, type: 2}
+  fallbackCompost: 3
+  fallbackDripKits: 3
+  fallbackFleeces: 3
   hud: {fileID: 0}
 --- !u!114 &7254785674240307664
 MonoBehaviour:

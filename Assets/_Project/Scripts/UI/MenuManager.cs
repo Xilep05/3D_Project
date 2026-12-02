@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 
@@ -68,8 +69,36 @@ namespace GardenWise
         {
             LevelData level = GameManager.Instance.CurrentLevel;
             introTitle.text = level.levelName;
-            introText.text = level.introText;
+            introText.text = level.introText + "\n\n<size=80%>" + BuildLevelSummary(level) + "</size>";
+            introText.enableAutoSizing = true;
+            introText.fontSizeMax = introText.fontSize;
+            introText.fontSizeMin = 18f;
             introPanel.SetActive(true);
+        }
+
+        // season, skill, seeds and supplies of the level, under Gaston's intro
+        private static string BuildLevelSummary(LevelData level)
+        {
+            string gold = "<color=#FFCC33>";
+            string seasons = SeasonRules.GetLabel(level.season) + (level.daysPerSeason > 0 ? ", then a new season every " + level.daysPerSeason + " days" : "");
+
+            List<string> seeds = new List<string>();
+            if (level.allowedCrops != null)
+            {
+                foreach (CropData crop in level.allowedCrops)
+                {
+                    if (crop != null) seeds.Add(crop.cropName);
+                }
+            }
+
+            List<string> supplies = new List<string>();
+            if (level.compostBags > 0) supplies.Add(level.compostBags + " compost");
+            if (level.dripKits > 0) supplies.Add(level.dripKits + " drip kits");
+            if (level.frostFleeces > 0) supplies.Add(level.frostFleeces + " frost fleeces");
+            supplies.Add(level.tapAllowed ? "tap allowed" : "rainwater only");
+
+            return gold + "Skill:</color> " + level.skill + "    " + gold + "Days:</color> " + level.numberOfDays + " (" + seasons + ")\n" +
+                   gold + "Seeds:</color> " + string.Join(", ", seeds) + "    " + gold + "Supplies:</color> " + string.Join(", ", supplies);
         }
 
         // reads the save file to show the stars and to lock the levels not reached yet

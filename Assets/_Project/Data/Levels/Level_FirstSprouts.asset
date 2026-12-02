@@ -13,14 +13,21 @@ MonoBehaviour:
   m_Name: Level_FirstSprouts
   m_EditorClassIdentifier: Assembly-CSharp::GardenWise.LevelData
   levelName: First Sprouts
-  season: 0
-  allowedCrops: []
+  allowedCrops:
+  - {fileID: 11400000, guid: e8ae906cb9bb00f4da7a478a5c71fc5e, type: 2}
+  - {fileID: 11400000, guid: 4cd14615409755947a353262ec51745d, type: 2}
   numberOfDays: 8
+  season: 0
+  daysPerSeason: 0
   barrelLitresAtStart: 60
   tapAllowed: 1
+  compostBags: 2
+  dripKits: 0
+  frostFleeces: 0
   weatherPerDay: 0000000000000000010000000000000000000000010000000000000000000000i
   harvestFor2Stars: 60
   waterFor2Stars: 50
   harvestFor3Stars: 80
   waterFor3Stars: 75
-  introText: "Premi\xE8res pousses : un printemps de 8 jours.\nObjectif de cette sc\xE8ne : parcourir un niveau jusqu'aux r\xE9sultats."
+  introText: 'Welcome to your first garden! It is spring: sow radishes and lettuce, keep their soil in the right moisture range and ring the bell to end the day. Radishes are quick, lettuce is thirsty.'
+  skill: Sowing and regular watering

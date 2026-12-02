@@ -13,16 +13,18 @@ Menu **GardenWise > Build Main Scene** builds `Assets/_Project/Scenes/Main.unity
 | `InteractionFeedback` | 3 | inside the HUD panel: crosshair, tile aimed at, result of the last action |
 | `UI_Canvas` (menus, HUD, results, score) | 6 | MenuManager levels = `Level_FirstSprouts`, `Level_SummerDuo`; HUD barrel = WaterManager |
 | `Gaston_Dialogue` | 5 | under `UI_Canvas` (not in the HUD panel, so his models keep loading), top left under the HUD bar; reads the garden, water and weather. Only shows while playing, says the intro of each level |
+| `Seasons` (SeasonVisuals) | 4 | light, sky, colours, falling petals / leaves / snow of the current season |
+| `ToolHotbar`, `GardenHints` | 3, 6 | inside the HUD panel: the 7 tools at the bottom, the morning tips under the forecast |
+| `GardenGuide`, `PauseMenu` | 6 | last children of `UI_Canvas`: Tab guide, Esc pause menu, Options (also added to the main menu) |
 | `EventSystem` | - | needed by the menu buttons |
 
 ## Flow to check in Play mode
 
-Main menu → Play → Level 1 → intro → Start → plant / water / bell for 8 days → results with stars → Continue → level select (level 2 unlocked, best score shown) → level 2 starts on a fresh garden, player back at the start.
+Main menu → Play → Level 1 → intro → Start → plant / water / bell for 8 days → results with stars → Continue → level select (level 2 unlocked, best score shown) → level 2 starts on a fresh garden, player back at the start. Level 5 goes through the 4 seasons (a new one every 4 days).
 
-## Still missing (other owners)
+## Levels and crops
 
-- **Plants (owner 2):** the tiles still use `Plant_Placeholder`. Put the real plant prefab in the `plantPrefab` field of the tiles in `Garden_3x3`.
-- **Levels:** `allowedCrops` is empty in `Level_FirstSprouts` and `Level_SummerDuo`, so the seed bag uses the test radish and lettuce of the Player prefab. Add the real CropData assets to the levels.
+The 5 levels and the 8 crops are built by **GardenWise > Build Crops and Levels** (called by Build Main Scene). The tiles use `Prefabs/Plants/Plant.prefab` with `PlantVisual`. Details in `Docs/Seasons_Tools_and_Options.md`.
 
 ## Look of the game (shared by Main and Test_Garden)
 
