@@ -101,43 +101,45 @@ namespace GardenWise
             GameManager game = GameManager.Instance;
             if (game == null || !game.IsPlaying) return;
 
-            List<string> hints = BuildHints(game);
-            if (hints.Count == 0) hints.Add("All is well in the garden. Check the forecast before you water.");
+            List<GardenTip> hints = BuildHints(game);
+            if (hints.Count == 0) hints.Add(new GardenTip("All is well in the garden. Check the forecast before you water."));
+            List<GardenTip> shown = hints.GetRange(0, Mathf.Min(maxHints, hints.Count));
 
-            string tips = string.Join("\n", hints.GetRange(0, Mathf.Min(maxHints, hints.Count)));
-
-            // Gaston reads them out in his bubble when he is in the scene: the banner is only the fallback
-            if (GameEvents.RaiseTipsShown(tips))
+            // Gaston reads them out in his bubble when he is in the scene, and sees when the player has done them:
+            // the banner is only the fallback
+            if (GameEvents.RaiseTipsShown(shown))
             {
                 timeLeft = 0f;
                 banner.gameObject.SetActive(false);
                 return;
             }
 
-            text.text = tips;
+            List<string> lines = new List<string>();
+            foreach (GardenTip tip in shown) lines.Add(tip.text);
+            text.text = string.Join("\n", lines);
             banner.gameObject.SetActive(true);
             group.alpha = 1f;
             timeLeft = showDuration;
         }
 
-        // most urgent first
-        private List<string> BuildHints(GameManager game)
+        // most urgent first; a tip that asks for a tool knows the tiles it is about (Gaston closes it once done)
+        private List<GardenTip> BuildHints(GameManager game)
         {
-            List<string> hints = new List<string>();
+            List<GardenTip> hints = new List<GardenTip>();
 
             if (announcedSeason.HasValue)
             {
-                hints.Add("<color=#" + ColorUtility.ToHtmlStringRGB(SeasonRules.GetColor(announcedSeason.Value)) + ">" +
-                          SeasonRules.GetChangeMessage(announcedSeason.Value) + "</color>");
+                hints.Add(new GardenTip("<color=#" + ColorUtility.ToHtmlStringRGB(SeasonRules.GetColor(announcedSeason.Value)) + ">" +
+                                        SeasonRules.GetChangeMessage(announcedSeason.Value) + "</color>"));
                 announcedSeason = null;
             }
 
-            List<string> dry = new List<string>();
-            List<string> wet = new List<string>();
-            List<string> ready = new List<string>();
-            List<string> atRisk = new List<string>();
+            List<SoilTile> dry = new List<SoilTile>();
+            List<SoilTile> wet = new List<SoilTile>();
+            List<SoilTile> ready = new List<SoilTile>();
+            List<SoilTile> atRisk = new List<SoilTile>();
+            List<SoilTile> dead = new List<SoilTile>();
             int unmulched = 0;
-            int dead = 0;
 
             if (garden != null)
             {
@@ -145,13 +147,13 @@ namespace GardenWise
                 {
                     Plant plant = tile.CurrentPlant;
                     if (plant == null || plant.Data == null) continue;
-                    if (plant.IsDead) { dead++; continue; }
+                    if (plant.IsDead) { dead.Add(tile); continue; }
 
-                    if (plant.IsReady) ready.Add(plant.Data.cropName);
-                    else if (tile.Moisture < plant.Data.idealMoistureMin && !tile.HasDrip) dry.Add(plant.Data.cropName);
-                    else if (tile.Moisture > plant.Data.idealMoistureMax) wet.Add(plant.Data.cropName);
+                    if (plant.IsReady) ready.Add(tile);
+                    else if (tile.Moisture < plant.Data.idealMoistureMin && !tile.HasDrip) dry.Add(tile);
+                    else if (tile.Moisture > plant.Data.idealMoistureMax) wet.Add(tile);
 
-                    if (WeatherSystem.IsAtRiskOfFrost(tile)) atRisk.Add(plant.Data.cropName);
+                    if (WeatherSystem.IsAtRiskOfFrost(tile)) atRisk.Add(tile);
                     if (!tile.HasMulch) unmulched++;
                 }
             }
@@ -160,26 +162,31 @@ namespace GardenWise
             WeatherType tomorrow = weather != null ? weather.Tomorrow : WeatherType.Sunny;
 
             if (today == WeatherType.Frost && atRisk.Count > 0)
-                hints.Add("<color=#9FD3FF>Frost tonight!</color> Cover " + Names(atRisk) + " with a frost fleece (" + KeyBindings.GetToolKey(GardenTool.FrostFleece) + ").");
+                hints.Add(new GardenTip("<color=#9FD3FF>Frost tonight!</color> Cover " + Names(atRisk) + " with a frost fleece (" + KeyBindings.GetToolKey(GardenTool.FrostFleece) + ").",
+                    GardenTool.FrostFleece, atRisk));
             if (ready.Count > 0)
-                hints.Add(Names(ready) + (ready.Count > 1 ? " are" : " is") + " ready: pick with the basket (" + KeyBindings.GetToolKey(GardenTool.HarvestBasket) + ") before it is too late.");
+                hints.Add(new GardenTip(Names(ready) + (ready.Count > 1 ? " are" : " is") + " ready: pick with the basket (" + KeyBindings.GetToolKey(GardenTool.HarvestBasket) + ") before it is too late.",
+                    GardenTool.HarvestBasket, ready));
             if (today == WeatherType.HeatWave && unmulched > 0)
-                hints.Add("<color=#FFB060>Heat wave:</color> without mulch (" + KeyBindings.GetToolKey(GardenTool.Mulch) + ") half of each pour evaporates and the soil dries twice as fast.");
+                hints.Add(new GardenTip("<color=#FFB060>Heat wave:</color> without mulch (" + KeyBindings.GetToolKey(GardenTool.Mulch) + ") half of each pour evaporates and the soil dries twice as fast.",
+                    GardenTool.Mulch, null));
             if (today == WeatherType.Rainy)
-                hints.Add("<color=#8EC9FF>Rain tonight:</color> it will water the garden and fill the barrel. Save your water today.");
+                hints.Add(new GardenTip("<color=#8EC9FF>Rain tonight:</color> it will water the garden and fill the barrel. Save your water today."));
             if (dry.Count > 0 && today != WeatherType.Rainy)
-                hints.Add(Names(dry) + (dry.Count > 1 ? " are" : " is") + " too dry: water now (" + KeyBindings.GetToolKey(GardenTool.WateringCan) + ").");
+                hints.Add(new GardenTip(Names(dry) + (dry.Count > 1 ? " are" : " is") + " too dry: water now (" + KeyBindings.GetToolKey(GardenTool.WateringCan) + ").",
+                    GardenTool.WateringCan, dry));
             if (wet.Count > 0)
-                hints.Add(Names(wet) + (wet.Count > 1 ? " are" : " is") + " too wet: stop watering, roots can rot.");
+                hints.Add(new GardenTip(Names(wet) + (wet.Count > 1 ? " are" : " is") + " too wet: stop watering, roots can rot."));
             if (tomorrow == WeatherType.Frost && atRisk.Count > 0 && today != WeatherType.Frost)
-                hints.Add("Frost is forecast tomorrow: keep a fleece ready for " + Names(atRisk) + ".");
+                hints.Add(new GardenTip("Frost is forecast tomorrow: keep a fleece ready for " + Names(atRisk) + "."));
             if (water != null && water.BarrelLitres < water.LitresPerPour && !water.TapAllowed)
-                hints.Add("The barrel is empty and the tap is closed: mulch and drip lines make every drop count.");
-            if (dead > 0)
-                hints.Add("Clear dead plants with the basket (" + KeyBindings.GetToolKey(GardenTool.HarvestBasket) + ") to free the tile.");
+                hints.Add(new GardenTip("The barrel is empty and the tap is closed: mulch and drip lines make every drop count."));
+            if (dead.Count > 0)
+                hints.Add(new GardenTip("Clear dead plants with the basket (" + KeyBindings.GetToolKey(GardenTool.HarvestBasket) + ") to free the tile.",
+                    GardenTool.HarvestBasket, dead));
             if (garden != null && CountEmpty() == garden.Tiles.Count && game.CurrentDay <= 2)
-                hints.Add("Start by sowing (" + KeyBindings.GetToolKey(GardenTool.SeedBag) + "). Plant friends side by side: they grow faster. " +
-                          KeyBindings.GetKeyName(GameAction.GardenGuide) + " opens the garden guide.");
+                hints.Add(new GardenTip("Start by sowing (" + KeyBindings.GetToolKey(GardenTool.SeedBag) + "). Plant friends side by side: they grow faster. " +
+                                        KeyBindings.GetKeyName(GameAction.GardenGuide) + " opens the garden guide.", GardenTool.SeedBag, null));
 
             return hints;
         }
@@ -195,11 +202,12 @@ namespace GardenWise
         }
 
         // "Tomato, Basil and Lettuce" (each name once)
-        private static string Names(List<string> names)
+        private static string Names(List<SoilTile> tiles)
         {
             List<string> unique = new List<string>();
-            foreach (string name in names)
+            foreach (SoilTile tile in tiles)
             {
+                string name = tile.CurrentPlant.Data.cropName;
                 if (!unique.Contains(name)) unique.Add(name);
             }
             if (unique.Count == 1) return unique[0];

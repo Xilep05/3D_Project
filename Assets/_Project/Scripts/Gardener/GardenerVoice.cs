@@ -98,6 +98,12 @@ namespace GardenWise
             set { if (kokoro) kokoroSpeakerId = value; else speakerId = value; }
         }
 
+        // the panel reads each page with Speak when this is on
+        public bool SpeaksReplies
+        {
+            get { return speakReplies; }
+        }
+
         public bool IsSpeaking
         {
             get { return speaker.isPlaying || preparing || sentencesToSay.Count > 0 || clipsToPlay.Count > 0; }
@@ -143,15 +149,11 @@ namespace GardenWise
         private void OnEnable()
         {
             dialogue.QuestionAsked += HandleQuestionAsked;
-            dialogue.ReplyUpdated += HandleReplyUpdated;
-            dialogue.ReplyFinished += HandleReplyFinished;
         }
 
         private void OnDisable()
         {
             dialogue.QuestionAsked -= HandleQuestionAsked;
-            dialogue.ReplyUpdated -= HandleReplyUpdated;
-            dialogue.ReplyFinished -= HandleReplyFinished;
         }
 
         private void Start()
@@ -522,18 +524,6 @@ namespace GardenWise
         private void HandleQuestionAsked(string question)
         {
             StopSpeaking();
-        }
-
-        private void HandleReplyUpdated(string replySoFar)
-        {
-            QueueSentences(replySoFar, false);
-        }
-
-        private void HandleReplyFinished(string reply, GardenerReplySource source)
-        {
-            // a written line (level intro, tips) comes without a question: what was said before is over
-            if (source == GardenerReplySource.Notice) StopSpeaking();
-            QueueSentences(reply, true);
         }
 
         // sentence by sentence: Gaston starts talking while the model is still writing the rest

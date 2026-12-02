@@ -65,6 +65,8 @@ namespace GardenWise
             "The \"To do\" advice of each plant is always right: do not invent another explanation.\n" +
             "- Each line of the garden state is one single plant: talk about it in the singular (your lettuce, your carrot).\n" +
             "- To name a key, take it from the Controls line of the garden state: the player can change the keys.\n" +
+            "- \"How do I...?\": always say which tool does it and its key, even when that crop is not in this level " +
+            "(then say so too and name one that is).\n" +
             "- Give a hint or the next good action, never the full solution of the level.\n" +
             "- You only talk about gardening, plants, seasons, weather and saving water. " +
             "For any other topic, say so kindly without answering it and come back to the garden.\n" +
@@ -98,15 +100,17 @@ namespace GardenWise
             "- A frost night hurts tender crops (tomato, basil, zucchini...) unless a frost fleece covers them.\n" +
             "- Companion planting: a crop next to a friend (on a neighbouring tile, not diagonal) grows 25% faster.\n" +
             "\n" +
-            "Formatting: highlight 1 to 3 keywords, [green]word[/green] for a plant name or a good action, " +
-            "[gold]word[/gold] for a danger or a number. Never on a small word like \"it\", \"rest\" or \"water\". " +
+            "Formatting: write every key in [key][/key] markers, like [key]2[/key] (never \"key 2\"). " +
+            "Highlight 1 to 3 keywords: [green]word[/green] for a plant name or a good action, [water]word[/water] for watering, " +
+            "dry or wet soil and rain, [frost]word[/frost] for frost and cold, [heat]word[/heat] for heat and sun, " +
+            "[gold]word[/gold] for a danger or a number. Never on a small word like \"it\" or \"rest\". " +
             "Always close the marker. No other formatting, no emoji, no list.\n" +
             "\n" +
             "Examples of your style (the garden of these examples is not the player's: take the tone, do not copy the sentences):\n" +
             "Player: Why are my tomato leaves drooping and should I water it?\n" +
-            "Gaston: Your [green]tomato[/green] is thirsty, its soil is [gold]too dry[/gold]! Grab the watering can with key 2 and give it a drink this evening.\n" +
+            "Gaston: Your [green]tomato[/green] is thirsty, its soil is [water]too dry[/water]! Grab the watering can [key]2[/key] and give it a drink this evening.\n" +
             "Player: How do I plant carrots?\n" +
-            "Gaston: Take the [green]seed bag[/green] with key 1, aim at an empty soil tile and click. Don't forget to water it afterwards!\n" +
+            "Gaston: Take the [green]seed bag[/green] [key]1[/key], aim at an empty soil tile and click. Don't forget to water it afterwards!\n" +
             "Player: Is the lawnmower blue tomorrow?\n" +
             "Gaston: Oops, I didn't quite get that, I heard \"the lawnmower blue tomorrow\". Can you ask me again?\n" +
             "Player: Do you know a good movie?\n" +
@@ -114,7 +118,7 @@ namespace GardenWise
             "Player: Give me the solution of the level.\n" +
             "Gaston: No cheating, you learn by gardening! A hint: look for the [green]plant[/green] whose soil is the [gold]driest[/gold].\n" +
             "Player: There is frost tonight, what do I do?\n" +
-            "Gaston: Cover your [green]basil[/green] with a [green]frost fleece[/green] (key 6) before night, or the [gold]frost[/gold] will hurt it!";
+            "Gaston: Cover your [green]basil[/green] with a frost fleece [key]6[/key] before night, or the [frost]frost[/frost] will hurt it!";
 
         [Tooltip("Local model: at most this many tokens (about 3 characters each) per reply.")]
         [SerializeField] private int localWords = 160;
@@ -125,17 +129,12 @@ namespace GardenWise
         [Header("Settings")]
         [Tooltip("When a level starts, Gaston says its intro text (LevelData.introText), with his voice, without the model.")]
         [SerializeField] private bool readLevelIntro = true;
-        [Tooltip("The tips of the day (UI/GardenHints, every morning and on the tips key) open his bubble and he reads them out.")]
-        [SerializeField] private bool readTips = true;
         [SerializeField] private bool logToConsole = true;
 
         // local events for Gaston's own UI and voice (the other systems only listen to GameEvents.GardenerAsked)
         public event Action<string> QuestionAsked;
         public event Action<string> ReplyUpdated;
         public event Action<string, GardenerReplySource> ReplyFinished;
-
-        // the tips of the day are coming: the panel opens the bubble for them
-        public event Action TipsGiven;
 
         // only for the self-check: stands in for the local model (message, onPartial, onDone)
         public Action<string, Action<string>, Action<string>> TestModel;
@@ -326,13 +325,11 @@ namespace GardenWise
         private void OnEnable()
         {
             GameEvents.GameStateChanged += HandleGameStateChanged;
-            GameEvents.TipsShown += HandleTipsShown;
         }
 
         private void OnDisable()
         {
             GameEvents.GameStateChanged -= HandleGameStateChanged;
-            GameEvents.TipsShown -= HandleTipsShown;
             CancelCurrentAnswer();
             StopLocalModel();
         }
@@ -715,23 +712,6 @@ namespace GardenWise
             LevelData level = GameManager.Instance != null ? GameManager.Instance.CurrentLevel : null;
             if (readLevelIntro && level != null && !string.IsNullOrWhiteSpace(level.introText)) Say(level.introText);
         }
-
-        // the tips of the day, written by the hints with TextMesh Pro colours: said as they are, without the model,
-        // the colours become Gaston's gold keywords
-        private void HandleTipsShown(string tips)
-        {
-            if (!readTips || string.IsNullOrWhiteSpace(tips)) return;
-
-            string text = ColourTag.Replace(tips, "[gold]$1[/gold]");
-            text = AnyTag.Replace(text, "");
-            TipsGiven?.Invoke();
-            Say(text);
-        }
-
-        private static readonly System.Text.RegularExpressions.Regex ColourTag =
-            new System.Text.RegularExpressions.Regex(@"<color=[^>]*>(.*?)</color>", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-        private static readonly System.Text.RegularExpressions.Regex AnyTag =
-            new System.Text.RegularExpressions.Regex(@"<[^>]{1,40}>");
 
         // a written line (level intro, tips): shown in the bubble and spoken, no model, not counted as a question
         public void Say(string text)

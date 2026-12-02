@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace GardenWise
 {
@@ -15,7 +16,7 @@ namespace GardenWise
         public static event Action<Plant> PlantDied;
         public static event Action<float, WaterSource, bool> WaterUsed;
         public static event Action<string> GardenerAsked;
-        public static event Action<string> TipsShown;
+        public static event Action<IReadOnlyList<GardenTip>> TipsShown;
 
         public static void RaiseGameStateChanged(GameState state) { GameStateChanged?.Invoke(state); }
         public static void RaiseDayStarted(int day) { DayStarted?.Invoke(day); }
@@ -29,7 +30,7 @@ namespace GardenWise
 
         // the tips of the day (UI/GardenHints): Gaston says them when he is in the scene.
         // Returns false when nobody listens, so the hints show their own banner instead
-        public static bool RaiseTipsShown(string tips)
+        public static bool RaiseTipsShown(IReadOnlyList<GardenTip> tips)
         {
             if (TipsShown == null) return false;
             TipsShown(tips);

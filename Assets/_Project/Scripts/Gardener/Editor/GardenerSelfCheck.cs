@@ -175,6 +175,33 @@ namespace GardenWise
             Check(Rich("", false) == "" && Rich(null, false) == "", "markup: an empty reply gives an empty text");
             Check(GardenerMarkup.ToPlainText("Your [green]lettuce[/green] is [gold]thirsty[/gold] [gr", true) == "Your lettuce is thirsty ",
                 "markup: the voice gets the text without any marker");
+
+            // the bubble's style: water, frost, heat markers, keys, the words of the garden, pages
+            GardenerMarkup.Style style = new GardenerMarkup.Style();
+            string styled = GardenerMarkup.ToRichText("Grab the can [key]2[/key] before the [frost]frost[/frost]!", style, false);
+            Check(styled.Contains("<link=\"key\"><color=#E3E0BF><b><noparse>2</noparse></b></color></link>") && styled.Contains("<color=#CFEFFF><noparse>frost</noparse></color>"),
+                "markup: [key]2[/key] becomes a drawn key, [frost] the colour of ice");
+            string tip = GardenerMarkup.ToRichText("Cover it with a frost fleece (6), its soil is dry. Water it, water again.", style, false);
+            Check(tip.Contains("<noparse>6</noparse>") && !tip.Contains("(6)") && tip.Contains("<color=#E3B587><noparse>frost fleece</noparse></color>") &&
+                  tip.Contains("<color=#7CC8F2><noparse>dry</noparse></color>") && CountOf(tip, "<color=#7CC8F2><noparse>water</noparse>") + CountOf(tip, "<color=#7CC8F2><noparse>Water</noparse>") == 1,
+                "markup: \"(6)\" becomes a key, the garden words colour themselves (tool, water), once each");
+            Check(!GardenerMarkup.ToRichText("ratio (22, ideal 50 to 80) at 42 L", style, false).Contains("link"), "markup: numbers in brackets are not keys");
+            Check(GardenerMarkup.ToRichText("<b>x</b> [key]</noparse>[/key]", style, false).Contains("<noparse><b>x</b> </noparse>") &&
+                  CountOf(GardenerMarkup.ToRichText("[key]a</noparse>b[/key]", style, false), "</noparse>") == 1, "markup: a key cannot break the protection either");
+            Check(GardenerMarkup.ToSpokenText("Take the seed bag [key]1[/key], then the fleece (6).") == "Take the seed bag key 1, then the fleece key 6.",
+                "markup: the voice says \"key 1\"");
+            string fromBanner = GardenerMarkup.FromTextMeshPro("<color=#9FD3FF>Frost tonight!</color> Cover it. <color=#FFB060>Heat wave:</color> mulch. <color=#8EC9FF>Rain</color> <b>x</b>", style);
+            Check(fromBanner == "[frost]Frost tonight![/frost] Cover it. [heat]Heat wave:[/heat] mulch. [water]Rain[/water] x",
+                "markup: the colours of the tips banner become Gaston's markers: " + fromBanner);
+
+            List<string> pages = GardenerMarkup.Paginate(
+                "Your [green]lettuce[/green] is thirsty. Water it this evening, never at noon. [gold]Tomorrow brings a heat wave, so add mulch first and check the barrel before you go.[/gold] Good luck!", 70);
+            Check(pages.Count == 3 && pages[0] == "Your [green]lettuce[/green] is thirsty. Water it this evening, never at noon." &&
+                  pages.All(page => GardenerMarkup.ToPlainText(page, false).Length <= 70),
+                "markup: a long text is cut into pages at the end of sentences, a too long sentence at a space (" + string.Join(" | ", pages) + ")");
+            Check(pages.Count == 3 && pages[1].StartsWith("[gold]Tomorrow") && pages[1].EndsWith("barrel[/gold]") && pages[2] == "[gold]before you go.[/gold] Good luck!",
+                "markup: a colour cut by a page is closed and opened again");
+            Check(GardenerMarkup.Paginate("", 70).Count == 0 && GardenerMarkup.Paginate("Short.", 70).Count == 1, "markup: an empty text has no page, a short one a single page");
         }
 
         // ------------------------------------------------------------------ the real scene, in play mode
@@ -201,10 +228,16 @@ namespace GardenWise
             TMP_Text alertText = Field<TMP_Text>(panel, "alertText");
             TMP_Text typeKey = Field<TMP_Text>(panel, "typeKeyText");
             TMP_Text closeKey = Field<TMP_Text>(panel, "closeKeyText");
+            GameObject footer = Field<GameObject>(panel, "pageFooter");
+            GameObject nextHint = Field<GameObject>(panel, "nextHint");
+            Image aiGlow = Field<Image>(panel, "aiGlow");
+            GameObject aiBadge = Field<GameObject>(panel, "aiBadge");
+            GardenerTips tips = Field<GardenerTips>(panel, "tips");
 
             Check(bubbleGroup != null && openHint != null && voiceGroup != null && reply != null && viewport != null && waiting != null &&
-                  alert != null && alertText != null && typeKey != null && closeKey != null,
-                "the panel has its bubble, keys, microphone, reply, thinking icons and alert");
+                  alert != null && alertText != null && typeKey != null && closeKey != null && footer != null && nextHint != null &&
+                  aiGlow != null && aiBadge != null && tips != null && Field<Sprite>(panel, "keySprite") != null,
+                "the panel has its bubble, keys, microphone, reply, thinking icons, alert, page footer, AI border and tips");
             if (failures.Count > 0) return;
 
             RectTransform bubble = (RectTransform)bubbleGroup.transform.Find("Bubble");
@@ -227,6 +260,8 @@ namespace GardenWise
                 "his portrait is drawn in a circle");
             Check(ColorUtility.ToHtmlStringRGB(fill.color) == "1C3D2B" && ColorUtility.ToHtmlStringRGB(frame.color) == "E3E0BF",
                 "the bubble has the dark green of the game's panels and a cream frame");
+            Check(aiGlow.material != null && aiGlow.material.shader.name == "GardenWise/GastonAIGlow" && !aiGlow.enabled && !aiBadge.activeSelf,
+                "the AI border uses its shader and is off at first");
             Check(reply.font != null && reply.font.name.StartsWith("Inter-Regular") && ColorUtility.ToHtmlStringRGB(reply.color) == "F5F5E8", "the reply is written in Inter");
             Check(!panel.IsOpen && !bubbleGroup.gameObject.activeSelf && openHint.activeSelf && typeKey.text == "T" && !voiceGroup.activeSelf,
                 "closed: only the portrait and the T key, no microphone");
@@ -237,6 +272,9 @@ namespace GardenWise
             Check(panel.IsOpen && bubbleGroup.alpha >= 1f && !openHint.activeSelf && voiceGroup.activeSelf && closeKey.text == "Esc",
                 "open: the bubble, the microphone with its V key, and Esc to close");
             Check(!waiting.activeSelf && !alert.activeSelf && reply.GetParsedText().Contains("Hold V and ask me"), "before any question: Gaston says to hold V and ask");
+            panel.SkipTypewriter();
+            await Task.Delay(100);
+            Check(panel.KeysShown == 1 && !footer.activeSelf, "the V in the text is drawn like the keys under the portrait; one page, no footer");
             Check(bubbleGroup.GetComponentInChildren<TMP_InputField>(true) == null, "no text field: the player only talks");
             Capture("GardenerSelfCheck_open.png");
 
@@ -296,6 +334,8 @@ namespace GardenWise
             dialogue.Ask(firstQuestion);
             Check(messageSeen != null && messageSeen.Contains("Lettuce") && messageSeen.EndsWith(firstQuestion), "the model gets the garden context, then the question");
             Check(waiting.activeSelf && !viewport.gameObject.activeSelf && !alert.activeSelf && dialogue.IsAnswering, "while the AI thinks: hopping icons, no reply, no alert");
+            await Task.Delay(400);
+            Check(panel.IsAIBubble && aiGlow.enabled && aiGlow.color.a > 0.5f && aiBadge.activeSelf, "while the AI thinks the border glows in the garden's colours, with the AI badge");
 
             Image[] slots = waiting.GetComponentsInChildren<Image>();
             Check(slots.Length == 4 && slots.All(slot => slot.enabled && slot.sprite != null) && slots.Select(slot => slot.sprite).Distinct().Count() == 4,
@@ -313,6 +353,8 @@ namespace GardenWise
             Check(reply.GetParsedText() == "Your lettuce is thirsty. <b>Water</b> it this evening!", "final reply: markers become colours, HTML stays visible as plain text");
             Check(alert.activeSelf && alertText.text.Contains("not set up") && alertText.text.Contains("local AI"),
                 "a reply of the local AI says the online AI is not set up");
+            Check(panel.IsAIBubble && aiBadge.activeSelf, "an AI reply keeps its glowing border");
+            Capture("GardenerSelfCheck_ai.png");
 
             dialogue.Ask("First question");
             Action<string> lateAnswer = complete;
@@ -329,7 +371,7 @@ namespace GardenWise
             Check(alert.activeSelf && lastSource == GardenerReplySource.Unavailable && reply.GetParsedText().StartsWith("Sorry"),
                 "an empty AI answer: Gaston says he cannot answer, with the alert");
 
-            // the bubble grows line by line while the text is written, up to eight lines
+            // a long reply comes in pages, like the dialogue boxes of adventure games: T shows the whole page, then the next
             const string longReply = "Your [green]lettuce[/green] needs water: its soil is at [gold]22[/gold] while it likes between 50 and 80. " +
                                      "Water it gently [green]this evening[/green] with water from the rain barrel, never in the midday sun.";
             dialogue.Ask("A long question");
@@ -337,24 +379,53 @@ namespace GardenWise
             await Task.Delay(400);
             Canvas.ForceUpdateCanvases();
             int linesWhileWriting = panel.ShownLines;
-            panel.SkipTypewriter();
+            Check(panel.PageCount == 2 && panel.PageIndex == 0 && !panel.PageComplete && footer.activeSelf && !nextHint.activeSelf,
+                "a long reply is cut in two pages: two dots, no arrow while the page is written");
+            panel.Next();
             await Task.Delay(100);
             Canvas.ForceUpdateCanvases();
             int lines = panel.ShownLines;
-            Check(linesWhileWriting < lines && lines >= 3 && lines <= 5 && bubble.rect.height > oneLine + (lines - 1) * 36f,
+            Check(panel.PageComplete && panel.PageIndex == 0 && nextHint.activeSelf, "T while it is written shows the whole page, then the key and its arrow say more follows");
+            Check(linesWhileWriting < lines && lines >= 2 && lines <= 4 && bubble.rect.height > oneLine + (lines - 1) * 36f,
                 "the bubble grows with the lines written (" + linesWhileWriting + " then " + lines + " lines)");
             Capture("GardenerSelfCheck_long.png");
 
-            // a long written line (the replies of the models are cut at three sentences before this)
-            dialogue.Say(longReply + " " + longReply + " " + longReply + " Tomorrow brings a [gold]heat wave[/gold], think about mulch!");
-            await Task.Delay(1500);
-            Canvas.ForceUpdateCanvases();
-            float scrollWhileWriting = reply.rectTransform.anchoredPosition.y;
+            panel.Next();
+            Check(panel.PageIndex == 1 && reply.maxVisibleCharacters == 0 && reply.GetParsedText().StartsWith("Water it gently"), "T again: the next page, written from its first letter");
             panel.SkipTypewriter();
-            await Task.Delay(100);
-            Canvas.ForceUpdateCanvases();
-            Check(panel.ShownLines > 8 && viewport.preferredHeight < 8.5f * 46f && reply.rectTransform.anchoredPosition.y > scrollWhileWriting,
-                "beyond eight lines the bubble stops growing and scrolls to the last lines (" + panel.ShownLines + " lines)");
+            panel.Next();
+            Check(panel.IsOpen && panel.PageIndex == 1, "a press right after a new page is ignored, so no page is skipped unread");
+            await Task.Delay(400);
+            Check(!nextHint.activeSelf, "on the last page the arrow is gone");
+            panel.Next();
+            Check(!panel.IsOpen, "T on the last page closes the bubble");
+            await WaitUntil(() => !bubbleGroup.gameObject.activeSelf, 3f);
+            Check(bubbleGroup.transform.localScale.x < 1f || !bubbleGroup.gameObject.activeSelf, "it shrinks away as it closes");
+
+            // opening it again plays it from the start; the opening pops slightly past its size
+            panel.Open();
+            float smallest = bubbleGroup.transform.localScale.x;
+            await WaitUntil(() => bubbleGroup.alpha >= 1f, 3f);
+            await Task.Delay(300);
+            Check(panel.PageIndex == 0 && reply.GetParsedText().StartsWith("Your lettuce") && smallest < 0.9f && Mathf.Approximately(bubbleGroup.transform.localScale.x, 1f),
+                "opening again replays the reply from its first page, popping out (from " + smallest.ToString("0.00") + ")");
+
+            // a long written line: pages of three or four lines, never a wall of text
+            dialogue.Say(longReply + " " + longReply + " Tomorrow brings a [gold]heat wave[/gold], think about mulch!");
+            int pageCount = panel.PageCount;
+            int mostLines = 0;
+            for (int i = 0; i < pageCount; i++)
+            {
+                panel.SkipTypewriter();
+                await Task.Delay(380);
+                Canvas.ForceUpdateCanvases();
+                mostLines = Mathf.Max(mostLines, panel.ShownLines);
+                panel.Next();
+            }
+
+            Check(pageCount >= 3 && mostLines <= 4 && !panel.IsOpen, "a long line is read page by page (" + pageCount + " pages, at most " + mostLines + " lines), then closes");
+            panel.Open();
+            await WaitUntil(() => bubbleGroup.alpha >= 1f, 3f);
 
             // 5. an online model played by the test: first choice, and the local model takes over when it fails
             string onlineMessage = null;
@@ -370,6 +441,7 @@ namespace GardenWise
             panel.SkipTypewriter();
             Check(lastSource == GardenerReplySource.OnlineModel && !alert.activeSelf && reply.GetParsedText() == "Your lettuce is thirsty, water it this evening!",
                 "the online reply is shown with its colours, no alert");
+            Check(panel.IsAIBubble, "an online AI reply has the glowing border too");
 
             dialogue.Ask("Question without internet");
             onlineDone(null);
@@ -386,6 +458,8 @@ namespace GardenWise
             panel.SkipTypewriter();
             Check(lastSource == GardenerReplySource.Unavailable && alert.activeSelf && reply.GetParsedText().Contains("does not answer"),
                 "with no model answering, Gaston says the online AI does not answer");
+            await Task.Delay(400);
+            Check(!panel.IsAIBubble && !aiBadge.activeSelf && !aiGlow.enabled, "no AI answered: back to the plain cream frame");
 
             panel.Close();
             await WaitUntil(() => !bubbleGroup.gameObject.activeSelf, 3f);
@@ -406,22 +480,57 @@ namespace GardenWise
             await CheckVoice(voice, false);
             await CheckMicrophoneButton(voice, panel);
 
-            // 6b. the tips of the day (UI/GardenHints) go to Gaston: the bubble opens, their colours become his gold, he reads them
+            // 6b. the tips of the day (UI/GardenHints) go to Gaston: the bubble opens on them, pages, keys, and a tip done closes it
             panel.Close();
             await WaitUntil(() => !bubbleGroup.gameObject.activeSelf, 3f);
-            bool tipsHeard = GameEvents.RaiseTipsShown("<color=#9FD3FF>Frost tonight!</color> Cover Basil with a frost fleece (6).\nTomato is ready: pick with the basket (4).");
+            SoilTile basil = new GameObject("SelfCheck_Basil").AddComponent<SoilTile>();
+            List<GardenTip> morning = new List<GardenTip>
+            {
+                new GardenTip("<color=#9FD3FF>Frost tonight!</color> Cover Basil with a frost fleece (6).", GardenTool.FrostFleece, new[] { basil }),
+                new GardenTip("Tomato is ready: pick it with the basket (4). Ripe fruit left on the plant goes soft after two days, " +
+                              "and a soft tomato is worth nothing at the market.", GardenTool.HarvestBasket, null)
+            };
+            bool tipsHeard = GameEvents.RaiseTipsShown(morning);
+            int tipPages = panel.PageCount;
+            Check(tipsHeard && panel.IsOpen && panel.Showing == GardenerPanel.Content.Tips && panel.PageIndex == 0 && tipPages == 3 && tips.Current.Count == 2,
+                "the tips of the day open Gaston's bubble, one page each at least (" + tipPages + " pages)");
             panel.SkipTypewriter();
-            string tipsShown = reply.GetParsedText();
-            Check(tipsHeard && panel.IsOpen && lastSource == GardenerReplySource.Notice && tipsShown.StartsWith("Frost tonight! Cover Basil") &&
-                  tipsShown.Contains("Tomato is ready") && !tipsShown.Contains("<") && reply.text.Contains("<color=#FFCC33><noparse>Frost tonight!"),
-                "the tips of the day open Gaston's bubble, in his colours: " + tipsShown);
+            await Task.Delay(100);
+            string tipShown = reply.GetParsedText();
+            Check(tipShown.StartsWith("Frost tonight! Cover Basil with a frost fleece") && !tipShown.Contains("(6)") && !tipShown.Contains("<") &&
+                  reply.text.Contains("<color=#CFEFFF><noparse>Frost tonight!") && panel.KeysShown == 1,
+                "the tip keeps its colour (ice for frost) and its key is drawn: " + tipShown);
             if (voice.CanSpeak)
             {
                 bool saidTips = await WaitUntil(() => voice.GetComponent<AudioSource>().isPlaying, 20f);
-                Check(saidTips, "Gaston reads the tips out loud");
-                voice.StopSpeaking();
+                Check(saidTips, "Gaston reads the tip out loud");
             }
             Capture("GardenerSelfCheck_tips.png");
+
+            await Task.Delay(400);
+            panel.Next();
+            Check(panel.PageIndex == 1 && reply.maxVisibleCharacters == 0, "T: the next tip");
+            panel.Close();
+            await WaitUntil(() => !bubbleGroup.gameObject.activeSelf, 3f);
+            panel.Open();
+            Check(panel.Showing == GardenerPanel.Content.Tips && panel.PageIndex == 0 && panel.PageCount == tipPages, "opening again plays the tips of the day from the first one");
+
+            // the player covers the basil: well done, and the bubble closes by itself
+            basil.SetFleece(true);
+            tips.CheckGarden();
+            panel.SkipTypewriter();
+            Check(panel.Showing == GardenerPanel.Content.Praise && reply.GetParsedText() == "Well covered!" && tips.Current.Count == 1,
+                "the fleece is on: Gaston says \"Well covered!\"");
+            Capture("GardenerSelfCheck_done.png");
+            bool closedAlone = await WaitUntil(() => !panel.IsOpen, 6f);
+            Check(closedAlone, "then the bubble closes by itself");
+            panel.Open();
+            panel.SkipTypewriter();
+            Check(panel.Showing == GardenerPanel.Content.Tips && panel.PageCount == 2 && reply.GetParsedText().StartsWith("Tomato is ready"),
+                "opening again: only the tip still to do is left");
+            voice.StopSpeaking();
+            tips.Clear();
+            Object.Destroy(basil.gameObject);
 
             // 7. a new level resets the count
             GameEvents.RaiseGameStateChanged(GameState.LevelIntro);
@@ -913,14 +1022,19 @@ namespace GardenWise
             Check(game.State == GameState.Playing && panel.IsVisible, "while playing Gaston shows");
             if (GameSettings.ShowHints)
             {
-                Check(panel.IsOpen && lastSource == GardenerReplySource.Notice && lastReply.Length > 0 && !lastReply.Contains("<") &&
-                      !game.CurrentLevel.introText.Replace("\n", " ").StartsWith(lastReply.Substring(0, Mathf.Min(20, lastReply.Length))),
-                    "the morning tips open Gaston's bubble and he reads them: " + lastReply);
+                GardenerTips tips = panel.GetComponent<GardenerTips>();
+                TMP_Text reply = Field<TMP_Text>(panel, "replyText");
+                panel.SkipTypewriter();
+                Check(panel.IsOpen && panel.Showing == GardenerPanel.Content.Tips && tips.Current.Count > 0 && !reply.GetParsedText().Contains("<"),
+                    "the morning tips open Gaston's bubble and he reads them: " + reply.GetParsedText());
                 Check(GameObject.Find("HintBanner") == null, "the old tips banner stays hidden: Gaston says the tips");
             }
             Check(snapshot.weatherKnown && snapshot.waterKnown && snapshot.numberOfDays == game.CurrentLevel.numberOfDays,
                 "Gaston reads the real weather, water and level (" + snapshot.levelName + ", day " + snapshot.day + "/" + snapshot.numberOfDays + ")");
             Capture("GardenerMain_hud.png");
+
+            if (GameSettings.ShowHints) await CheckTipDoneInGame(panel);
+            CheckPlantCard(game);
 
             int before = replies;
             dialogue.Ask("What should I do today?");
@@ -935,6 +1049,95 @@ namespace GardenWise
             await Task.Delay(100);
             Check(game.State == GameState.Results && !panel.IsVisible, "on the results screen Gaston is hidden again");
             Capture("GardenerMain_results.png");
+        }
+
+        // the first tip that asks for a tool: the test does it on the real garden, Gaston praises and closes
+        private static async Task CheckTipDoneInGame(GardenerPanel panel)
+        {
+            GardenerTips tips = panel.GetComponent<GardenerTips>();
+            GardenTip tip = tips.Current.FirstOrDefault(each => each.asksForTool);
+            if (tip == null)
+            {
+                Debug.Log("[Gaston] No tip asks for a tool this morning: tip done not checked in Main");
+                return;
+            }
+
+            GardenGrid grid = Object.FindAnyObjectByType<GardenGrid>();
+            SoilTile free = grid != null ? grid.Tiles.FirstOrDefault(tile => tile.CurrentPlant == null) : null;
+            List<SoilTile> tiles = tip.tiles.Count > 0 ? tip.tiles : new List<SoilTile> { free };
+            if (tiles.Contains(null))
+            {
+                Check(false, "a soil tile for the tip " + tip.tool);
+                return;
+            }
+
+            CropData crop = AssetDatabase.LoadAssetAtPath<CropData>("Assets/_Project/Data/Crops/Radishes.asset");
+            foreach (SoilTile tile in tiles)
+            {
+                switch (tip.tool)
+                {
+                    case GardenTool.SeedBag: tile.PlantCrop(crop); break;
+                    case GardenTool.WateringCan: tile.ChangeMoisture(60f); break;
+                    case GardenTool.Mulch: tile.AddMulch(); break;
+                    case GardenTool.Compost: tile.AddCompost(); break;
+                    case GardenTool.FrostFleece: tile.SetFleece(true); break;
+                    case GardenTool.HarvestBasket: tile.ClearPlant(); break;
+                    default: tile.InstallDrip(); break;
+                }
+            }
+
+            panel.Open();
+            await Task.Delay(100);
+            tips.CheckGarden();
+            Check(panel.Showing == GardenerPanel.Content.Praise && !tips.Current.Contains(tip), "in the game, a tip done (" + tip.tool + ") gets a \"well done\"");
+            Capture("GardenerMain_tipdone.png");
+            Check(await WaitUntil(() => !panel.IsOpen, 6f), "and Gaston's bubble closes by itself");
+        }
+
+        // Victor's card under the crosshair: the water of the soil against the plant's ideal zone, growth, health
+        private static void CheckPlantCard(GameManager game)
+        {
+            InteractionFeedback feedback = Object.FindAnyObjectByType<InteractionFeedback>();
+            GardenGrid grid = Object.FindAnyObjectByType<GardenGrid>();
+            Check(feedback != null && feedback.Card != null && grid != null, "the HUD has the card of the plant aimed at");
+            if (feedback == null || feedback.Card == null || grid == null) return;
+
+            PlantCard card = feedback.Card;
+            SoilTile empty = grid.Tiles.FirstOrDefault(tile => tile.CurrentPlant == null);
+            if (empty != null)
+            {
+                card.Show(empty);
+                Check(card.Root.activeSelf && card.Title == "Empty soil" && !card.IdealZoneShown && !card.GrowthShown, "empty soil: its water only, no ideal zone, no growth");
+            }
+
+            SoilTile planted = grid.Tiles.FirstOrDefault(tile => tile.CurrentPlant != null && !tile.CurrentPlant.IsDead);
+            if (planted == null && empty != null)
+            {
+                empty.PlantCrop(AssetDatabase.LoadAssetAtPath<CropData>("Assets/_Project/Data/Crops/Lettuce.asset"));
+                planted = empty;
+            }
+
+            if (planted == null)
+            {
+                Check(false, "a plant to look at in Main");
+                return;
+            }
+
+            CropData crop = planted.CurrentPlant.Data;
+            planted.ChangeMoisture(-100f);
+            planted.ChangeMoisture(crop.idealMoistureMin / 2f);
+            card.Show(planted);
+            Check(card.Title.StartsWith(crop.cropName) && card.IdealZoneShown && card.GrowthShown && card.WaterState.Contains("Too dry") &&
+                  Mathf.Approximately(card.WaterShown, crop.idealMoistureMin / 200f) && card.PipsFilled == planted.CurrentPlant.Health,
+                "a plant: its water bar with the ideal zone says too dry, its growth and its health (" + card.Title + ", " + card.WaterState + ")");
+            Capture("GardenerMain_card.png");
+
+            planted.ChangeMoisture((crop.idealMoistureMin + crop.idealMoistureMax) / 2f - planted.Moisture);
+            planted.SetFleece(true);
+            card.Show(planted);
+            Check(card.WaterState.Contains("Good") && card.Notes.Contains("Fleece"), "watered and covered: good water, the fleece noted");
+            card.Show(null);
+            Check(!card.Root.activeSelf, "nothing aimed at: no card");
         }
 
         // ------------------------------------------------------------------ tools

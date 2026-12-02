@@ -72,6 +72,7 @@ namespace GardenWise
             if (game != null && game.CurrentLevel != null)
             {
                 snapshot.levelName = game.CurrentLevel.levelName;
+                snapshot.skill = game.CurrentLevel.skill;
                 snapshot.season = game.CurrentSeason;
                 snapshot.day = game.CurrentDay;
                 snapshot.numberOfDays = game.CurrentLevel.numberOfDays;
@@ -113,7 +114,9 @@ namespace GardenWise
                     drip = tile.HasDrip,
                     frostTender = !plant.Data.frostHardy,
                     growthRate = SeasonRules.GrowthRate(plant.Data, snapshot.season),
-                    companionNear = garden.HasCompanionNear(tile)
+                    companionNear = garden.HasCompanionNear(tile),
+                    growth = plant.Progress,
+                    daysToGrow = plant.Data.daysToGrow
                 });
             }
 
@@ -127,6 +130,7 @@ namespace GardenWise
     {
         [Header("Level")]
         public string levelName = "";
+        public string skill = "";
         public Season season = Season.Spring;
         public int day = 1;
         public int numberOfDays = 8;
@@ -153,6 +157,7 @@ namespace GardenWise
             if (!string.IsNullOrEmpty(levelName))
             {
                 int daysLeft = Mathf.Max(numberOfDays - day, 0);
+                if (!string.IsNullOrEmpty(skill)) text.AppendLine("Skill this level teaches: " + skill + ".");
                 text.AppendLine("Level \"" + levelName + "\", " + SeasonRules.GetLabel(season).ToLowerInvariant() + ", day " + day + " of " + numberOfDays +
                                 " (" + daysLeft + (daysLeft == 1 ? " day" : " days") + " left after today).");
             }
@@ -226,7 +231,10 @@ namespace GardenWise
                 else if (plant.growthRate < 1f) extras.Add("out of season, grows slowly");
                 extras.Add(plant.frostTender ? "tender to frost" : "frost-hardy");
 
-                text.AppendLine("- " + plant.cropName + ": " + Name(plant.stage) + ", health " + plant.health + "/" + plant.maxHealth +
+                string growing = plant.daysToGrow > 0
+                    ? ", grown " + Mathf.RoundToInt(plant.growth * 100f) + "% (about " + Mathf.CeilToInt((1f - plant.growth) * plant.daysToGrow) + " good nights left)"
+                    : "";
+                text.AppendLine("- " + plant.cropName + ": " + Name(plant.stage) + growing + ", health " + plant.health + "/" + plant.maxHealth +
                                 ", " + soil + ", " + string.Join(", ", extras) + ". To do: " +
                                 (toDo.Count > 0 ? string.Join(", and ", toDo) : "nothing, all is well") + ".");
             }
@@ -305,5 +313,8 @@ namespace GardenWise
         [Tooltip("1 = full speed (its season), 0.5 = out of season, 0 = does not grow (winter)")]
         public float growthRate = 1f;
         public bool companionNear;
+        [Range(0, 1)] public float growth;
+        [Tooltip("0 = unknown")]
+        public int daysToGrow;
     }
 }

@@ -10,7 +10,7 @@ Menu **GardenWise > Build Main Scene** builds `Assets/_Project/Scenes/Main.unity
 | `WaterAndWeather`, `Rain`, `RainBarrel` | 4 | the barrel shows the WaterManager litres |
 | `WeatherBoard` | 4 | inside the HUD panel, so it only shows while playing ("Today" moved under the top bar) |
 | `Garden_3x3`, `DayBell`, `Player` | 3 | the ToolBelt shows the tool in the HUD, the Interactor waters through the WaterManager |
-| `InteractionFeedback` | 3 | inside the HUD panel: crosshair, tile aimed at, result of the last action |
+| `InteractionFeedback` | 3 | inside the HUD panel: crosshair, card of the tile aimed at (water bar with the ideal zone of the plant, growth, health, what covers the soil), result of the last action |
 | `UI_Canvas` (menus, HUD, results, score) | 6 | MenuManager levels = `Level_FirstSprouts`, `Level_SummerDuo`; HUD barrel = WaterManager |
 | `Gaston_Dialogue` | 5 | under `UI_Canvas` (not in the HUD panel, so his models keep loading), top left under the HUD bar; reads the garden, water and weather. Only shows while playing, says the intro of each level |
 | `Seasons` (SeasonVisuals) | 4 | light, sky, colours, falling petals / leaves / snow of the current season |
@@ -57,7 +57,10 @@ Next step: replace the simple shapes by the free CC0 models of Quaternius (Styli
 
 ## Gaston: controls
 
-- Gaston sits in the top-left corner: his portrait, and under it the **T** key. The player talks to him, there is no text field: **V** held down to ask a question out loud (it opens the bubble; the microphone and the V key show only while the bubble is open, and turn gold while he listens), **T** opens or closes the bubble to read his last reply, **Esc** closes it. Gaston uses the default microphone of the computer, or the one named in the Microphone field of `GardenerVoice`.
+- Gaston sits in the top-left corner: his portrait, and under it the **T** key. The player talks to him, there is no text field: **V** held down to ask a question out loud (it opens the bubble; the microphone and the V key show only while the bubble is open, and turn gold while he listens), **T** opens the bubble (it plays the tips of the day or his last reply again from the start), shows the whole page while it is written, goes to the next page (a small arrow bobs next to the T when there is one) and closes after the last page; **Esc** closes it. Gaston uses the default microphone of the computer, or the one named in the Microphone field of `GardenerVoice`.
 - Gaston answers with an online model when `Assets/StreamingAssets/ai_config.json` is filled in (see the README), else with the local model. When the local model answers, the bubble says so in gold at its top; when no AI can answer, Gaston says so (no pre-written answers).
 - Gaston speaks English, like the rest of the game: his instructions, the garden state he gets with each question (with the player's current keys for the 7 tools) and his voice.
-- The morning tips of `UI/GardenHints` (every morning, and on the tips key) open Gaston's bubble and he reads them out; the old tips banner only shows in a scene without Gaston (`GameEvents.TipsShown`).
+- The morning tips of `UI/GardenHints` (every morning, and on the tips key) open Gaston's bubble and he reads them out, page by page; the old tips banner only shows in a scene without Gaston (`GameEvents.TipsShown`, a list of `GardenTip`: the text, and the tool and tiles it asks for).
+- When the player does what a tip asks (fleece on, plant picked, soil watered...), Gaston says "well done" and the bubble closes by itself (`GardenerTips` looks at the tiles, whatever made the change: mouse, VR, another system).
+- While the AI thinks and once it answered, the bubble has a soft border in the garden's colours that turns around it, and an "AI" badge. Tips, the level intro and "no AI available" keep the plain cream frame.
+- In the text, keys are drawn like the keys under the portrait, and the words of the garden are coloured: water in blue, frost in ice, heat in orange, plants in green, tools in wood.

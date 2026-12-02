@@ -22,6 +22,8 @@ namespace GardenWise
         public const string ArtFolder = "Assets/_Project/Art/Gardener";
 
         private const string UiFolder = ArtFolder + "/UI";
+        private const string GlowShader = ArtFolder + "/Shaders/GastonAIGlow.shader";
+        private const string GlowMaterial = ArtFolder + "/Shaders/GastonAIGlow.mat";
         private const string IconsFolder = ArtFolder + "/ThinkingIcons";
         private const string PluginFolder = "Assets/_Project/Plugins/SherpaOnnx";
 
@@ -29,6 +31,8 @@ namespace GardenWise
         private static readonly Color32 PanelGreen = new Color32(0x1C, 0x3D, 0x2B, 0xEB);
         private static readonly Color32 ButtonGreen = new Color32(0x40, 0x85, 0x47, 0xFF);
         private static readonly Color32 BodyText = new Color32(0xF5, 0xF5, 0xE8, 0xFF);
+        // the colour of the AI (its badge), from the colours of the glowing border
+        private static readonly Color32 Lilac = new Color32(0xC9, 0xB8, 0xFF, 0xFF);
 
         // Inter (Figma mock-up), made into TextMesh Pro fonts by PrepareFonts
         private const string FontFolder = ArtFolder + "/Fonts";
@@ -84,6 +88,29 @@ namespace GardenWise
         {
             ConfigureVoiceLibrary();
             PrepareFonts();
+            PrepareGlow();
+        }
+
+        // the soft shape of the AI border keeps its blurred edge at any size (9-slice), and its material uses the shader
+        private static void PrepareGlow()
+        {
+            TextureImporter importer = AssetImporter.GetAtPath(UiFolder + "/glow.png") as TextureImporter;
+            Vector4 border = new Vector4(64f, 64f, 64f, 64f);
+            if (importer != null && importer.spriteBorder != border)
+            {
+                importer.spriteBorder = border;
+                importer.SaveAndReimport();
+            }
+
+            if (AssetDatabase.LoadAssetAtPath<Material>(GlowMaterial) != null) return;
+            Shader shader = AssetDatabase.LoadAssetAtPath<Shader>(GlowShader);
+            if (shader == null)
+            {
+                Debug.LogError("[Gaston] Shader not found: " + GlowShader);
+                return;
+            }
+
+            AssetDatabase.CreateAsset(new Material(shader) { name = "GastonAIGlow" }, GlowMaterial);
         }
 
         // ------------------------------------------------------------------ prefab
@@ -97,6 +124,7 @@ namespace GardenWise
 
             GardenContextBuilder context = root.gameObject.AddComponent<GardenContextBuilder>();
             GardenerDialogue dialogue = root.gameObject.AddComponent<GardenerDialogue>();
+            GardenerTips tips = root.gameObject.AddComponent<GardenerTips>();
 
             // --- the local model, on its own object so Gaston can switch it off when the file is missing
             GameObject model = new GameObject("LocalModel");
@@ -164,6 +192,15 @@ namespace GardenWise
             LayoutElement bubbleSize = bubble.gameObject.AddComponent<LayoutElement>();
             bubbleSize.minWidth = bubbleSize.preferredWidth = 656f;
             AddVertical(bubble, 4, 0f);
+
+            // the AI border: the garden's colours turning around the bubble, softly blurred (GastonAIGlow), under the fill
+            RectTransform glowRect = AddRect("AIGlow", bubble, 0f, 0f, 0f, 0f);
+            Image glow = AddFrame(glowRect, new Color(1f, 1f, 1f, 0f), "glow", 1f);
+            glow.material = AssetDatabase.LoadAssetAtPath<Material>(GlowMaterial);
+            glowRect.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+            Stretch(glowRect);
+            glowRect.offsetMin = new Vector2(-22f, -22f);
+            glowRect.offsetMax = new Vector2(22f, 22f);
             RectTransform fill = AddRect("Fill", bubble, 0f, 0f, 0f, 0f);
             AddFrame(fill, PanelGreen, "round_fill", 1.33f);
             AddVertical(fill, 8, 0f);
@@ -183,7 +220,18 @@ namespace GardenWise
             TextMeshProUGUI alertText = AddText(AddRect("AlertText", alert, 0f, 0f, 0f, 0f), "Online AI not set up: local AI", 24f, GardenerPanel.Gold, TextAlignmentOptions.MidlineLeft, SemiBold);
             alertText.textWrappingMode = TextWrappingModes.Normal;
 
-            AddText(AddRect("NameText", inner, 0f, 0f, 0f, 0f), "Gaston", 26f, GardenerPanel.Cream, TextAlignmentOptions.TopLeft, SemiBold);
+            // his name, and the "AI" badge when the AI answers
+            RectTransform nameRow = AddRect("NameRow", inner, 0f, 0f, 0f, 0f);
+            HorizontalLayoutGroup nameLayout = AddRow(nameRow, 12f, TextAnchor.MiddleLeft);
+            nameLayout.padding = new RectOffset(0, 0, 0, 0);
+            AddText(AddRect("NameText", nameRow, 0f, 0f, 0f, 0f), "Gaston", 26f, GardenerPanel.Cream, TextAlignmentOptions.MidlineLeft, SemiBold);
+            RectTransform badge = AddRect("AIBadge", nameRow, 0f, 0f, 0f, 30f);
+            AddFrame(badge, Lilac, "round_line", 2f);
+            HorizontalLayoutGroup badgeLayout = AddRow(badge, 0f, TextAnchor.MiddleCenter);
+            badgeLayout.padding = new RectOffset(10, 10, 0, 0);
+            badge.gameObject.AddComponent<ContentSizeFitter>().horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
+            Fixed(badge.gameObject, -1f, 30f);
+            AddText(AddRect("Label", badge, 0f, 0f, 0f, 0f), "AI", 18f, Lilac, TextAlignmentOptions.Center, SemiBold).textWrappingMode = TextWrappingModes.NoWrap;
 
             // the reply is clipped by its viewport: as high as the lines written so far (GardenerPanel)
             RectTransform viewport = AddRect("ReplyViewport", inner, 0f, 0f, 0f, 44f);
@@ -208,6 +256,32 @@ namespace GardenWise
                 slots[i] = AddRect("Icon" + (i + 1), waiting, i * 56f, 8f, 40f, 40f).gameObject.AddComponent<Image>();
                 slots[i].raycastTarget = false;
             }
+
+            // under the text: one dot per page, and when another page follows, the key and a small arrow that bobs
+            RectTransform footer = AddRect("PageFooter", inner, 0f, 0f, 0f, 0f);
+            AddRow(footer, 8f, TextAnchor.MiddleLeft);
+            Fixed(footer.gameObject, -1f, 44f);
+            RectTransform dots = AddRect("Dots", footer, 0f, 0f, 0f, 0f);
+            AddRow(dots, 10f, TextAnchor.MiddleLeft);
+            Image[] dotImages = new Image[6];
+            for (int i = 0; i < dotImages.Length; i++)
+            {
+                dotImages[i] = AddSprite(AddRect("Dot" + (i + 1), dots, 0f, 0f, 10f, 10f), UiFolder + "/disc.png");
+                dotImages[i].color = GardenerPanel.Cream;
+                Fixed(dotImages[i].gameObject, 10f, 10f);
+            }
+
+            RectTransform spacer = AddRect("Space", footer, 0f, 0f, 0f, 0f);
+            spacer.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
+            RectTransform nextHint = AddRect("NextHint", footer, 0f, 0f, 0f, 0f);
+            AddRow(nextHint, 10f, TextAnchor.MiddleRight);
+            TMP_Text nextKeyText = AddKey(nextHint, "NextKey", "T").text;
+            RectTransform arrowHolder = AddRect("ArrowHolder", nextHint, 0f, 0f, 18f, 28f);
+            Fixed(arrowHolder.gameObject, 18f, 28f);
+            Image arrow = AddSprite(AddRect("Arrow", arrowHolder, 0f, 0f, 16f, 12f), UiFolder + "/next_arrow.png");
+            arrow.rectTransform.anchorMin = arrow.rectTransform.anchorMax = arrow.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+            arrow.rectTransform.anchoredPosition = new Vector2(0f, 3f);
+            arrow.color = GardenerPanel.Cream;
 
             // the tail pointing at Gaston covers the frame where it joins the bubble
             Image tailFill = AddSprite(AddRect("TailFill", bubble, -28f, 46f, 32f, 36f), UiFolder + "/tail_fill.png");
@@ -235,6 +309,16 @@ namespace GardenWise
             GardenerPanel panel = root.gameObject.AddComponent<GardenerPanel>();
             SetReference(panel, "dialogue", dialogue);
             SetReference(panel, "voice", voice);
+            SetReference(panel, "tips", tips);
+            SetReferences(panel, "portraitParts", new Object[] { portrait, portraitRing.rectTransform });
+            SetReference(panel, "pageFooter", footer.gameObject);
+            SetReferences(panel, "pageDots", dotImages);
+            SetReference(panel, "nextHint", nextHint.gameObject);
+            SetReference(panel, "nextArrow", arrow);
+            SetReference(panel, "nextKeyText", nextKeyText);
+            SetReference(panel, "aiGlow", glow);
+            SetReference(panel, "aiBadge", badge.gameObject);
+            SetReference(panel, "keySprite", AssetDatabase.LoadAssetAtPath<Sprite>(UiFolder + "/round_line.png"));
             SetReference(panel, "bubbleGroup", bubbleGroup);
             SetReference(panel, "openHint", openHint.gameObject);
             SetReference(panel, "replyText", reply);
@@ -312,6 +396,16 @@ namespace GardenWise
             layout.childControlWidth = layout.childControlHeight = true;
             layout.childForceExpandWidth = true;
             layout.childForceExpandHeight = false;
+            return layout;
+        }
+
+        private static HorizontalLayoutGroup AddRow(RectTransform rect, float spacing, TextAnchor alignment)
+        {
+            HorizontalLayoutGroup layout = rect.gameObject.AddComponent<HorizontalLayoutGroup>();
+            layout.spacing = spacing;
+            layout.childAlignment = alignment;
+            layout.childControlWidth = layout.childControlHeight = true;
+            layout.childForceExpandWidth = layout.childForceExpandHeight = false;
             return layout;
         }
 
