@@ -46,6 +46,13 @@ File > Build Profiles > Android: scene list with **Main** first, Run Device = th
 
 Menu **GardenWise > VR > Simulate VR in Play Mode** (ticked), open Main and press Play: the XR Origin and the floating panels are used, and the **XR Device Simulator** is added for the session (nothing is saved in the scene). The keyboard and mouse play the headset and the controllers, and the simulator's help panel (bottom left of the Game view) lists the keys. The garden buttons are read through the Input System, so trigger, A, B, X, Y and menu work in the simulator as on the Quest. Untick the menu to go back to the desktop player.
 
+## Troubleshooting the Quest build
+
+- **Build fails in 1 second with a NullReferenceException in OpenXRFeatureBuildHooks**: the OpenXR settings still list features of the Meta XR SDK. Delete Assets/XR/Settings/OpenXR Package Settings, untick and tick OpenXR again (Android tab), then tick Meta Quest Support and add the two controller profiles.
+- **Black screen in the headset, log full of "Blitter is already initialized"**: a renderer feature whose shaders were stripped (SSAO). GardenWise > Build Main Scene with the Android platform active removes SSAO from the renderer; check that only "On Tile Post Process" is left in New Universal Render Pipeline Asset_Renderer.
+- **Headset not listed by adb**: turn off Settings > Development > Automatic connection to Link in the headset (Link is Windows only), restart it, plug in and accept "Allow USB debugging".
+- **Read the headset log**: `adb logcat -c`, launch the game, then `adb logcat -d -v time > quest_log.txt`.
+
 ## Next steps
 
 - Rendering on the Quest: when the project targets Android, the URP setup (GardenWise > Build Main Scene) turns off SSAO, HDR and post-processing, shortens the shadows and turns on the renderer's Tile-Only Mode; switching back to macOS and rebuilding the scene brings the full look back.
