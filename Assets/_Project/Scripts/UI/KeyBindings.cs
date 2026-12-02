@@ -1,6 +1,9 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+#if ENABLE_INPUT_SYSTEM
+using UnityEngine.InputSystem;
+#endif
 
 namespace GardenWise
 {
@@ -118,6 +121,9 @@ namespace GardenWise
 
         public static string Describe(KeyCode key)
         {
+            string layoutName = GetLayoutName(key);
+            if (layoutName != null) return layoutName;
+
             if (key >= KeyCode.Alpha0 && key <= KeyCode.Alpha9) return (key - KeyCode.Alpha0).ToString();
             if (key >= KeyCode.Keypad0 && key <= KeyCode.Keypad9) return "Num " + (key - KeyCode.Keypad0);
 
@@ -145,6 +151,43 @@ namespace GardenWise
                 default: return key.ToString();
             }
         }
+
+        // Unity reads the keys by their place on a QWERTY keyboard: on an AZERTY keyboard the Z key is KeyCode.W
+        // and M is KeyCode.Semicolon. It still works, but the letters and signs are named after the player's own
+        // keyboard layout, so the screen shows Z when the player presses Z
+        private static string GetLayoutName(KeyCode key)
+        {
+#if ENABLE_INPUT_SYSTEM
+            Keyboard keyboard = Keyboard.current;
+            if (keyboard == null) return null;
+
+            Key place;
+            if (key >= KeyCode.A && key <= KeyCode.Z) place = Key.A + (key - KeyCode.A);
+            else if (!SignKeys.TryGetValue(key, out place)) return null;
+
+            string name = keyboard[place].displayName;
+            return string.IsNullOrEmpty(name) ? null : name.ToUpperInvariant();
+#else
+            return null;
+#endif
+        }
+
+#if ENABLE_INPUT_SYSTEM
+        private static readonly Dictionary<KeyCode, Key> SignKeys = new Dictionary<KeyCode, Key>
+        {
+            { KeyCode.Semicolon, Key.Semicolon },
+            { KeyCode.Comma, Key.Comma },
+            { KeyCode.Period, Key.Period },
+            { KeyCode.Slash, Key.Slash },
+            { KeyCode.Backslash, Key.Backslash },
+            { KeyCode.Quote, Key.Quote },
+            { KeyCode.BackQuote, Key.Backquote },
+            { KeyCode.LeftBracket, Key.LeftBracket },
+            { KeyCode.RightBracket, Key.RightBracket },
+            { KeyCode.Minus, Key.Minus },
+            { KeyCode.Equals, Key.Equals }
+        };
+#endif
 
         // the whole keyboard and the mouse buttons, but not Esc (pause and back) nor the gamepads
         public static bool CanBind(KeyCode key)
